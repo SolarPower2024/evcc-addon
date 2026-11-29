@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.320.0-lm3
+
+- **EEG card:** the tariff card "Einspeisevergütung EEG" is replaced by the card
+  **EEG** with a counter and a price for both EEG export and EEG import. Enter
+  the EEG price again after the update.
+- **Energy page:** the summary shows the EEG split (EEG export, EEG import,
+  own PV only, savings with the EEG import price); the legend dot sits on the
+  first line of a wrapped label on phones.
+- **EEG prices everywhere:** charging sessions and costs per consumer value EEG
+  import at its price; new optional **Hausakku → Mischpreis** in the EEG card
+  values energy from the home battery at a price from Home Assistant.
+- **Optimizer:** plans the feed-in at a blended price from the EEG share of the
+  last 28 days, never above the grid price (also with different price rasters).
+
 ## 0.320.0-lm2
 
 - **Energy page:** the EEG figures (EEG revenue, EEG import) now belong to the

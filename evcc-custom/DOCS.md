@@ -295,23 +295,32 @@ main circuit's meter if it has an energy counter, else from the grid meter.
 - Best set at the start of a month: a higher peak earlier in the month is not known
   when the main circuit's counter started recording later.
 
-## 5. Second feed-in tariff (EEG)
+## 5. Energy community (EEG)
 
-If part of the export goes to an energy community (EEG), add **Einspeisevergütung
-EEG hinzufügen** below the feed-in tariff: a fixed price, 0 is allowed. In its
-card, **Zähler festlegen** sets the Home Assistant energy counter of the EEG
-export (kWh or Wh). evcc then records the EEG export per quarter hour; the
-standard feed-in is the total export of the grid meter minus EEG. Only
-counters are used, the grid power that drives pv control, load management and
-peak shaving is not touched, and self-consumption keeps being valued at the
-standard tariff. The energy page (tab **Energie**, shown with **Einstellungen →
-Experimentell**) shows the revenue of the standard feed-in and of EEG as separate
-tiles, also without a grid price; its grid chart shows feed-in as evcc does.
+If you sell part of the export to an energy community (EEG) or draw energy from
+one, add **EEG hinzufügen** in the tariffs. The card **EEG** has two pairs, each
+with a Home Assistant energy counter (sensor in kWh, Wh or MWh) and a price:
+**EEG-Einspeisung** (what you export to the community) and **EEG-Bezug** (what
+you draw from it; that import must also be set up in evcc as a PV system). A
+pair only works with both counter and price. Only counters are used: the grid
+power that drives pv control, load management and peak shaving is not touched.
+Without a pair evcc behaves as usual.
 
-The line **EEG-Bezug** in the same card sets the counter of what you draw from the
-energy community (kWh or Wh). It is for display only: a green bar in the grid
-chart. Optional, off without a counter. The data is also available via
-`GET /api/feedinsplit`.
+- **Energy page** (tab **Energie**): the grid revenue is split into standard
+  feed-in and EEG, the summary rings show EEG export and EEG import, generation
+  is your own PV only, and the savings use the EEG import price.
+- **Charging sessions and costs per consumer:** EEG import that reaches a
+  consumer counts at the EEG import price.
+- **Hausakku → Mischpreis** (optional): a sensor with the price per kWh of the
+  home battery's energy, in ct/kWh or your currency per kWh. Charging sessions
+  and costs per consumer value battery energy at this price; empty or without a
+  value it is the feed-in tariff. Past values keep the price of their quarter
+  hour.
+- **Optimizer:** with an export pair it plans the feed-in at a blended price
+  from the EEG share of the last 28 days per hour, never above the grid price;
+  the page **Optimieren** says so in one line.
+
+The data is also available via `GET /api/feedinsplit` and `GET /api/eegsummary`.
 
 ## 6. Shed guard (Abwurfschutz)
 
