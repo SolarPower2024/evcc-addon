@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.320.0-lm2
+
+- **Energy page:** the EEG figures (EEG revenue, EEG import) now belong to the
+  period shown; after paging they showed the previous period.
+- **Optimizer with late charging:** the late charging window is capped to the
+  circuit limits, and the charging planner no longer counts it as home
+  consumption, so plans no longer reckon with too little charging power.
+- **Battery mode via the API:** automations that set the battery mode to
+  `hold` through the evcc API have to use `holddischarge` since 0.320.
+  Mode scripts in Home Assistant are not affected.
+
 ## 0.320.0-lm1
 
 - **evcc 0.320:** improved optimizer (holds the battery more selectively, late
