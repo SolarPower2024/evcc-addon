@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.320.0-lm1
+
+- **evcc 0.320:** improved optimizer (holds the battery more selectively, late
+  charging, follows PV surplus better), redesigned energy page, notifications
+  with a log area, sturdier circuits when a meter hangs. Battery mode "hold" is
+  now called "holddischarge"; your Home Assistant scripts keep working.
+- **Database:** the first start rebuilds the energy table once and takes a bit
+  longer. Keep "Create backup" ticked when updating: going back to an older
+  version with the same database is not possible afterwards.
+- **MQTT:** evcc now uses MQTT 5; an MQTT broker that only speaks MQTT 3 can no
+  longer connect.
+- **Fixes:** Debug → Einspeisung löschen / neu berechnen and giving data back
+  from the test version now also refresh the month and year views; the EEG
+  revenue tile switches the grid chart to feed-in.
+
 ## 0.319.1-lm1
 
 - **evcc 0.319.1:** fixes in the device templates for the Open-Meteo tariff
