@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.320.0-lm4
+
+- **Peak shaving:** the battery limit and the peak statistics use the same
+  monthly peak as evcc (completed quarter hours only). The limit now sits at
+  most 10 W below the monthly peak instead of up to 100 W, so the battery no
+  longer covers quarter hours that save nothing.
+- **Statistics:** a one-time correction on the first start sets a known meter
+  jump in the grid feed-in statistics to 0 (the log shows "history: repaired"
+  once). Other data stays as it is. Nothing to do.
+
 ## 0.320.0-lm3
 
 - **EEG card:** the tariff card "Einspeisevergütung EEG" is replaced by the card
