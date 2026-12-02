@@ -77,6 +77,9 @@ METER_STALE_S = 30  # grid power older than this counts as an outage
 # Grid and reconnects Modbus; for up to 30 s its sensors repeat the last values
 RECONNECT_S = 30
 HEARTBEAT_GRACE_S = 120  # evcc has 2 min of each quarter to write the limit
+# a limit not yet written 1 min into a quarter shows 0, so an evcc that writes only
+# a changed limit (before it wrote once per quarter) writes it within the grace
+LIMIT_LATE_S = 60
 QUARTER_S = 15 * 60
 POWER_STEP_W = 10  # fronius_modbus takes powers in multiples of 10 W
 

@@ -160,8 +160,9 @@ async def test_heartbeat_releases_without_evcc(
     fronius: FakeFronius,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """The limit shows 0 from the next quarter; without a new write the
-    battery goes back to Auto 2 min later, a new write takes over again.
+    """The limit keeps its value into the next quarter; without a new write it
+    shows 0 from 1 min (an evcc writing only changes writes again), the battery
+    goes back to Auto 2 min in, a new write takes over again.
     """
     await setup(hass, mock_config_entry, freezer)
     await evcc(hass, threshold=20, on=True, limit=2000)
@@ -170,6 +171,10 @@ async def test_heartbeat_releases_without_evcc(
     assert float(hass.states.get(f"number.{PREFIX}_limit").state) == 2000
 
     freezer.move_to("2026-10-25 12:15:02+00:00")
+    await tick(hass, freezer, 3)
+    assert float(hass.states.get(f"number.{PREFIX}_limit").state) == 2000
+
+    freezer.move_to("2026-10-25 12:15:58+00:00")
     await tick(hass, freezer, 3)
     assert float(hass.states.get(f"number.{PREFIX}_limit").state) == 0
     assert fronius.take() == []  # still in the grace
@@ -404,6 +409,32 @@ async def test_limit_zero_by_hand_releases(
     await evcc(hass, limit=0)
     assert fronius.take() == [("mode", "Auto")]
     assert status(hass) == "no_evcc"
+
+
+async def test_same_limit_keeps_evcc_alive(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The time of the write is the sign of life: the same value written once per
+    quarter keeps the battery controlled, the limit never shows 0.
+    """
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    await tick(hass, freezer)
+    fronius.take()
+
+    for quarter in ("12:15", "12:30", "12:45"):
+        freezer.move_to(f"2026-10-25 {quarter}:20+00:00")
+        await evcc(hass, limit=2000)
+        for _ in range(4):
+            await tick(hass, freezer, 30)
+            assert float(hass.states.get(f"number.{PREFIX}_limit").state) == 2000
+    assert ("mode", "Auto") not in fronius.take()
+    assert status(hass) != "no_evcc"
+    attrs = hass.states.get(f"sensor.{PREFIX}_status").attributes
+    assert attrs["limit_written_at"].isoformat() == "2026-10-25T12:45:20+00:00"
 
 
 async def test_limit_starts_expired_after_restart(

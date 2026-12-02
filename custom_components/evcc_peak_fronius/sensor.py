@@ -55,4 +55,5 @@ class PeakStatus(PeakEntity, SensorEntity):
             "discharge_target": None if target is None or math.isinf(target) else target,
             "owned": self.controller.owned,
             "writes_today": self.controller.writes_today,
+            "limit_written_at": self.controller.limit_written_at,
         }

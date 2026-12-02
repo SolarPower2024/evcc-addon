@@ -66,10 +66,9 @@ def quarter_start(now: datetime) -> datetime:
 def evcc_alive(written_at: datetime | None, now: datetime) -> bool:
     """Return whether evcc wrote the limit recently enough.
 
-    evcc has to write the limit once per quarter: the controller resets the
-    limit entity at the start of each quarter, so evcc sees a difference and
-    writes again. Until ``HEARTBEAT_GRACE_S`` into a quarter a write from the
-    previous quarter still counts.
+    evcc has to write the limit once per quarter, also the same value: the time
+    of the write is the sign of life. Until ``HEARTBEAT_GRACE_S`` into a quarter
+    a write from the previous quarter still counts.
     """
     if written_at is None:
         return False

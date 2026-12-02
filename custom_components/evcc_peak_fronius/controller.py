@@ -43,6 +43,7 @@ from .const import (
     CONF_SOC,
     DOMAIN,
     EVAL_INTERVAL_S,
+    LIMIT_LATE_S,
     MIN_EVAL_GAP_S,
     MIN_WRITE_GAP_S,
     MODE_ATTEMPTS_BEFORE_RESET,
@@ -142,7 +143,7 @@ class PeakController:
         self._force_write = False  # write the numbers once after an own mode change
         self._unsub_stop: CALLBACK_TYPE | None = None
         self._retry: CALLBACK_TYPE | None = None  # evaluation after the write gap
-        self._quarter: datetime | None = None
+        self._late = False  # the limit shows 0, see limit_shown
 
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
@@ -166,7 +167,6 @@ class PeakController:
     @callback
     def async_start(self) -> None:
         """Follow the inputs and evaluate periodically."""
-        self._quarter = quarter_start(dt_util.utcnow())
         self._unsubs.append(
             async_track_state_change_event(
                 self.hass,
@@ -274,12 +274,22 @@ class PeakController:
         self.schedule()
 
     def limit_shown(self) -> float:
-        """Return the limit entity's state: 0 once evcc has not written in this quarter."""
-        now = dt_util.utcnow()
+        """Return the limit entity's state: the limit evcc wrote last.
+
+        The sign of life is the time of the write, not the value. Only should evcc
+        not have written by LIMIT_LATE_S into a quarter, the entity shows 0: an
+        evcc that writes only a changed limit writes it again within the grace.
+        """
+        return 0.0 if self._limit_late(dt_util.utcnow()) else self.limit
+
+    def _limit_late(self, now: datetime) -> bool:
         written = self.limit_written_at
-        if written is None or written < quarter_start(now):
-            return 0.0
-        return self.limit
+        start = quarter_start(now)
+        return (
+            written is not None
+            and written < start
+            and now - start >= timedelta(seconds=LIMIT_LATE_S)
+        )
 
     @callback
     def set_threshold(self, threshold: float) -> None:
@@ -309,10 +319,10 @@ class PeakController:
 
     @callback
     def _on_tick(self, now: datetime) -> None:
-        quarter = quarter_start(dt_util.utcnow())
-        if quarter != self._quarter:
-            # Show the limit as expired, so evcc writes it again.
-            self._quarter = quarter
+        late = self._limit_late(dt_util.utcnow())
+        if late != self._late:
+            # the limit shows 0 or the written value again, see limit_shown
+            self._late = late
             self._notify()
         self.schedule()
 

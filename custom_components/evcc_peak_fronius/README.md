@@ -31,10 +31,14 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
   wiederholt.
 - **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar):
   Entladegrenze auf Maximum.
-- **Lebenszeichen von evcc:** Das Limit zeigt zu jeder Viertelstunde
-  (:00/:15/:30/:45) 0, und evcc schreibt es neu, solange es läuft. Beim Stopp
-  schreibt evcc 0, dann gibt die Integration sofort frei. Kommt bis 2 min nach
-  Viertelbeginn nichts, gibt die Integration die Batterie frei (Modus `Auto`).
+- **Lebenszeichen von evcc:** evcc schreibt das Limit mindestens einmal je
+  Viertelstunde (:00/:15/:30/:45), auch mit gleichem Wert; das Limit zeigt immer
+  den zuletzt geschriebenen Wert. Kommt bis 2 min nach Viertelbeginn nichts,
+  gibt die Integration die Batterie frei (Modus `Auto`, Status `no_evcc`). Fehlt
+  der Schreibvorgang nach 1 min noch, zeigt das Limit 0, damit ältere evcc-Versionen
+  neu schreiben. Beim Stopp schreibt evcc 0, dann gibt die Integration sofort
+  frei. Nach einem Neustart steht das Limit auf 0, bis evcc schreibt. Der
+  Status-Sensor zeigt im Attribut `limit_written_at` den letzten Schreibzeitpunkt.
   Ohne evcc gibt es kein Peak Shaving.
 - Zeigt der Speichermodus nach dem Schreiben nicht den gewollten Wert, schreibt
   sie ihn alle 10 s neu und drückt nach 3 Versuchen „Reset Modbus API Control“

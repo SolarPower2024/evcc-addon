@@ -27,8 +27,8 @@ class PeakNumberDescription(NumberEntityDescription):
 
     value: Callable[[PeakController], float]
     set_value: Callable[[PeakController, float], None]
-    #: How a restored value goes back; ``None`` for the limit: it is evcc's
-    #: sign of life and starts at 0 (expired) after a restart.
+    #: How a restored value goes back; ``None`` for the limit: its write is
+    #: evcc's sign of life, it starts at 0 (expired) after a restart.
     restore: Callable[[PeakController, float], None] | None = None
 
 
