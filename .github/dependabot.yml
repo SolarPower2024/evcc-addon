@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # only the actions of the test workflow; the optimizer image stays pinned to
+  # the evcc version and is bumped with a release, see evcc-optimizer/DOCS.md
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
