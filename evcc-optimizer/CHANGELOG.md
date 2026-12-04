@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.1
+
+Official optimizer image, build of 2026-12-01:
+
+- New optional input: a cap on the charge level per time step, to hold charge back for later (for example to finish a goal right before departure). evcc does not send it yet, so plans stay as before.
+- Updated dependencies.
+- Results on our test plans are identical to the previous build.
+- Nothing to do for you.
+
 ## 2026.11.24
 
 Official optimizer image, build of 2026-11-24:
