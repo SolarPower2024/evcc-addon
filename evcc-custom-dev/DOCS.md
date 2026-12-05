@@ -327,7 +327,7 @@ main circuit's meter if it has an energy counter, else from the grid meter.
 
 - This is a preview of a function evcc has not finished; it may change or go away.
 - It is also peak shaving's limit. The battery keeps covering peaks in **Schnell**.
-- **Schnell** on any charging point lifts it for the whole home, also without a car.
+- **Schnell** on a vehicle charging point lifts it for the whole home, also without a car. A heater or other integrated device in **Schnell** keeps it: it runs at full power and is throttled stage by stage at a peak.
 - Best set at the start of a month: a higher peak earlier in the month is not known
   when the main circuit's counter started recording later.
 

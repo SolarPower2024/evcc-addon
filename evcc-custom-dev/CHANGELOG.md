@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.320.0-lm5
+
+- **Peak limit and heaters:** a heater (or another integrated device) in mode
+  "Fast" no longer lifts the monthly peak limit for the whole house. It runs at
+  full power and is throttled stage by stage at a peak, in the order of the load
+  management priorities. A vehicle in "Fast" still lifts the limit. Nothing to do.
+- **BYD (evcc Peak Fronius):** evcc writes the limit to the integration at least
+  once per quarter hour as its sign of life; a higher limit is only written when
+  the demand comes close to it. Update the integration evcc Peak Fronius to 0.3.0
+  in HACS together with this version.
+
 ## 0.320.0-lm4
 
 - **Peak shaving:** the battery limit and the peak statistics use the same
