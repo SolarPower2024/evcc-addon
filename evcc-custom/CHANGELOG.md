@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.320.0-lm6
+
+- **Energy page:** charging the home battery from the grid shows as its own
+  orange part of the grid import, in the overview, the grid card, "Verwendung"
+  and "Energiefluss".
+- **Energy page with an EEG import (EEG-Bezug):** the overview splits
+  "Eigenverbrauch" into your own PV and the EEG import in blue, as the rings do.
+  The rings now show the EEG import also for times before the EEG price was set
+  (the savings still use the price only where one is stored). Nothing to do.
+- **Statistics gaps:** after a restart the missing quarter hours are filled
+  automatically instead of one big bar after a hole. For the past: Konfiguration
+  → System → Debug → **Lücken berechnen**. On by default.
+- **Snow on PV:** while on, the solar forecast in the energy overview also
+  counts as 0.
+
 ## 0.320.0-lm5
 
 - **Peak limit and heaters:** a heater (or another integrated device) in mode

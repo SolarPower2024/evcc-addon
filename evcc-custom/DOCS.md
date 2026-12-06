@@ -96,6 +96,10 @@ It goes through the same battery mode path as price-based grid charging, so a
 Home Assistant battery triggers its `modeCharge` script as usual. The battery's
 own `maxsoc` still applies on top as a hard ceiling.
 
+On the energy page the battery's charging from the grid (any kind) shows as its own
+orange part of the grid import, in the overview, the grid card, **Verwendung** and
+**Energiefluss**.
+
 Also available via the api:
 
 ```
@@ -308,7 +312,10 @@ Without a pair evcc behaves as usual.
 
 - **Energy page** (tab **Energie**): the grid revenue is split into standard
   feed-in and EEG, the summary rings show EEG export and EEG import, generation
-  is your own PV only, and the savings use the EEG import price.
+  is your own PV only, and the savings use the EEG import price. The rings count
+  the EEG import wherever its counter has values (the savings only where an EEG
+  price is stored). The overview chart splits **Eigenverbrauch** into your own
+  PV and **EEG-Bezug** in blue (needs the counter only).
 - **Charging sessions and costs per consumer:** EEG import that reaches a
   consumer counts at the EEG import price.
 - **Hausakku → Mischpreis** (optional): a sensor with the price per kWh of the
@@ -542,7 +549,8 @@ Snow already counted does not turn it on again, also after turning it off by
 hand; new snow does.
 
 Both switches sit with **anpassen** in one row under the chart; their help is a
-tooltip on the ⓘ next to them.
+tooltip on the ⓘ next to them. While on, the solar forecast in the energy
+overview counts as 0 as well.
 
 ## 15. Export forecast (Einspeise-Prognose)
 
@@ -596,6 +604,15 @@ or tests. Each action asks for confirmation:
   sensor. Import, consumption, PV, battery and the EEG meter stay unchanged;
   quarter hours without stored home consumption are left as they are.
   **Prüfen** shows old and new feed-in and revenue; same protection as above.
+- **Lücken berechnen**: after a restart evcc writes the energy of the downtime
+  into one quarter hour and leaves a hole before it. This spreads that energy
+  over the missing quarter hours (gaps up to 7 days) in the shape of the day
+  before; the home consumption is worked out from the balance. **Prüfen** lists
+  each gap with start, length and energy; **Berechnen** writes, range up to 366
+  days, same protection as above. The switch **Nach Neustart automatisch**
+  (default on) does this by itself once after every start for the last 7 days.
+  Filled quarter hours do not count for the load profile, the battery
+  identification and the monthly peak.
 - **Ereignisliste leeren**: clears the events in Mehr → Peak Shaving.
 - **Abwurfsperren aufheben**: loads held off by the shed guard may start at
   once.
