@@ -315,7 +315,8 @@ Without a pair evcc behaves as usual.
   is your own PV only, and the savings use the EEG import price. The rings count
   the EEG import wherever its counter has values (the savings only where an EEG
   price is stored). The overview chart splits **Eigenverbrauch** into your own
-  PV and **EEG-Bezug** in blue (needs the counter only).
+  PV and **EEG-Bezug** in blue (needs the counter only). The energy flow shows
+  the EEG import as its own blue source.
 - **Charging sessions and costs per consumer:** EEG import that reaches a
   consumer counts at the EEG import price.
 - **Hausakku → Mischpreis** (optional): a sensor with the price per kWh of the
@@ -535,22 +536,29 @@ from before, so the start of evcc is in the file after every restart.
 
 ## 14. Snow on PV (Schnee auf PV)
 
-Prognose-Seite → Solar → **Schnee auf PV**. While on, the optimizer plans
-without solar yield (the forecast shown and the control stay as they are).
-Turns off by itself once the production reaches 70 % of the forecast for one
-hour (quarter hours with less than 100 Wh forecast do not count). Off by
-default, kept across restarts.
+While snow is detected, the optimizer plans without solar yield (the forecast
+shown and the control stay as they are) and the solar forecast in the energy
+overview counts as 0. The forecast page then shows the hint "Schnee auf PV
+erkannt".
 
-**Schnee automatisch erkennen** (only with an Open-Meteo solar forecast): every
-30 minutes the snowfall at the forecast's location is checked. 1 cm within 24
-hours at up to +1 °C, including snow forecast until the next sunrise, turns the
-switch on. Thawing is not predicted, the switch goes off by the measurement.
-Snow already counted does not turn it on again, also after turning it off by
-hand; new snow does.
+Detection is on by default and needs an Open-Meteo solar forecast (it uses its
+location; without one it does nothing):
 
-Both switches sit with **anpassen** in one row under the chart; their help is a
-tooltip on the ⓘ next to them. While on, the solar forecast in the energy
-overview counts as 0 as well.
+- **Snowfall:** every 30 minutes the weather is checked. 1 cm within 24 hours at
+  up to +1 °C, including snow forecast until the next sunrise, turns it on.
+- **Measurement:** after any snowfall at up to +1 °C, 4 quarter hours in a row
+  with less than 20 % of the forecast at up to +3 °C turn it on, until the
+  plant was once free (see below). Quarter hours where the output may be
+  throttled (battery full or unknown, HEMS limit) do not count.
+- **Off:** once the production reaches 70 % of the forecast for one hour
+  (quarter hours with less than 100 Wh forecast do not count). Thawing is not
+  predicted.
+
+Snow already counted does not turn it on again. Every switch is logged with its
+reason. Override in Konfiguration → System → **Debug** → **Schnee auf PV**: the
+state, buttons **Schnee liegt** and **Kein Schnee** (once, detection keeps
+running) and the switch **Automatische Erkennung** (default on). Kept across
+restarts.
 
 ## 15. Export forecast (Einspeise-Prognose)
 

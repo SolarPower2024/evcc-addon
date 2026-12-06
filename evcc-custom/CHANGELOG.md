@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.320.0-lm7
+
+- **Snow on PV:** detection is now on by default and also turns on when the
+  plant delivers far less than forecast in frost after snowfall. The choice on
+  the forecast page is gone; it only shows a hint while snow is detected. To
+  override: Konfiguration → System → Debug → **Schnee auf PV** (buttons
+  "Schnee liegt" / "Kein Schnee", switch "Automatische Erkennung").
+- **Energy page colours:** tap the colour dot in a legend to change the colour
+  of PV, battery, grid, feed-in, grid charging and EEG import. Applies on all
+  pages, empty = default.
+- **Energy page:** tapping a legend entry shows it alone; small grid-charging
+  and feed-in values are hidden; "Verbrauch" is now "Hausverbrauch" (without
+  the wallbox); a hint shows if grid-charging or EEG values could not be loaded.
+- **Energy flow:** the EEG import is its own blue source.
+- **Gap filling:** no longer computes a wrong home consumption after a restart
+  when the PV of the day before is missing.
+
 ## 0.320.0-lm6
 
 - **Energy page:** charging the home battery from the grid shows as its own
