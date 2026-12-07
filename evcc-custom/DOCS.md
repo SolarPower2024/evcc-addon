@@ -401,17 +401,8 @@ Begrenzung → Statische Limits).
 
 ### Consumption forecast and battery identification
 
-Under **Erweitert**, **Verbrauchsprognose** chooses how the optimizer forecasts
-the home consumption: **evcc** (average of the last 28 days), **Nach
-Wochentag** (the same weekday of the last 8 weeks; weekends differ from working
-days) or **Manuell (Lastprofil)**: upload a csv right there with a column
-`zeit` (96 quarter hours or 24 hours) and one column per month in W, e.g.
-`01-werktag` and `01-wochenende` or just `01` (separator `;` or `,`,
-home consumption without wallboxes and battery, missing months take the
-nearest). It is mixed with the last 8 weeks, recent days counting more and the
-more the profile misses them; until a profile is uploaded evcc's forecast
-applies. **Sicherheitszuschlag
-Verbrauch** takes a higher percentile (60-90 %) instead of the mean, so the
+The optimizer forecasts the home consumption as in the official evcc. Under
+**Erweitert**, **Sicherheitszuschlag Verbrauch** takes a higher percentile (60-90 %) instead of the mean, so the
 optimizer keeps more battery back.
 
 **Lastmanagement-Details → Batterie-Vermessung** learns the battery's usable
@@ -624,6 +615,21 @@ or tests. Each action asks for confirmation:
 - **Ereignisliste leeren**: clears the events in Mehr → Peak Shaving.
 - **Abwurfsperren aufheben**: loads held off by the shed guard may start at
   once.
+
+## 18. Absences and trips (Abwesenheiten und Fahrten)
+
+Per vehicle, in the charging plan dialog and in the vehicle settings: when the
+car is away (once, or weekly on chosen days), with an occasion, departure and
+return. Optionally a distance in km (**Hin und zurück** on by default) and a
+minimum charge on arrival (default: the vehicle's minimum soc, else 20 %): the
+car then gets a goal at the departure (reserve + trip, at most 100 %), so it
+leaves with enough charge and the cheap hours before the trip are used. A plan
+that falls inside an absence moves to the departure. **Nächstes Mal
+aussetzen** skips the next departure of a weekly entry.
+
+**km umrechnen aus**, per vehicle: past charging sessions (default, needs at
+least 3 drives in 30 days), the range the car reports, or a fixed consumption
+in kWh/100 km. Without entries nothing changes.
 
 ## Backup
 

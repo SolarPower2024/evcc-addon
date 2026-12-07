@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.320.0-lm8
+
+- **New: absences and trips** per vehicle, in the charging plan dialog and the
+  vehicle settings: when the car is away, optionally with a distance in km. The
+  car then leaves with enough charge for the trip plus a reserve. Without
+  entries nothing changes.
+- **Home consumption forecast:** the own choices "Nach Wochentag" and
+  "Manuell (Lastprofil)" are gone, evcc forecasts as in the original. An
+  uploaded load profile is no longer used. Nothing to do.
+- **Energy page:** "Hausverbrauch" in the energy flow is no longer cut off on
+  phones; the EEG import shows at once for month and year.
+
 ## 0.320.0-lm7
 
 - **Snow on PV:** detection is now on by default and also turns on when the
