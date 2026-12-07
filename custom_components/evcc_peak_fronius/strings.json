@@ -61,7 +61,8 @@
   },
   "entity": {
     "switch": {
-      "peak_shaving": { "name": "Peak shaving" }
+      "peak_shaving": { "name": "Peak shaving" },
+      "window": { "name": "Window" }
     },
     "number": {
       "limit": { "name": "Limit" },

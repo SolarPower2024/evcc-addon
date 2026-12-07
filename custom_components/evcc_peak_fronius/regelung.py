@@ -107,6 +107,9 @@ class Inputs:
     grid: float | None
     grid_updated: datetime | None
     battery: float | None
+    #: the limit for shaving when the integration measures the 15 minute window
+    #: itself (see fenster.py), else None: evcc's limit as written
+    shave_limit: float | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -187,7 +190,8 @@ def _shave(inputs: Inputs, status: str, below: bool) -> Target:
         # must not cause a peak.
         return _free(STATUS_METER_OUTAGE, below)
 
-    setpoint = ceil_step(max(0.0, inputs.grid + inputs.battery - inputs.limit))
+    limit = inputs.limit if inputs.shave_limit is None else inputs.shave_limit
+    setpoint = ceil_step(max(0.0, inputs.grid + inputs.battery - limit))
     return Target(
         mode=MODE_DISCHARGE_LIMIT,
         status=status,

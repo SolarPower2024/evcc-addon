@@ -63,6 +63,9 @@
     "switch": {
       "peak_shaving": {
         "name": "Peak Shaving"
+      },
+      "window": {
+        "name": "15-min-Fenster selbst rechnen"
       }
     },
     "number": {

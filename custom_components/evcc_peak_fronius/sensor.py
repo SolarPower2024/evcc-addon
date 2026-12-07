@@ -56,4 +56,6 @@ class PeakStatus(PeakEntity, SensorEntity):
             "owned": self.controller.owned,
             "writes_today": self.controller.writes_today,
             "limit_written_at": self.controller.limit_written_at,
+            "window_enabled": self.controller.window_enabled,
+            **self.controller.window.status(),
         }

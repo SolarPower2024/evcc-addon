@@ -57,6 +57,7 @@ REQUESTS = [REQUEST_NORMAL, REQUEST_GRID_CHARGE, REQUEST_HOLD]
 
 # Keys of the own entities, also the suffix of their entity ids.
 KEY_PEAK_SHAVING = "peak_shaving"
+KEY_WINDOW = "window"  # the 15 minute window measured by the integration, see fenster.py
 KEY_LIMIT = "limit"
 KEY_SOC_THRESHOLD = "soc_threshold"
 KEY_REQUEST = "request"
