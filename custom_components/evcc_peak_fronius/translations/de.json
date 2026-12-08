@@ -63,6 +63,9 @@
     "switch": {
       "peak_shaving": {
         "name": "Peak Shaving"
+      },
+      "window": {
+        "name": "15-min-Fenster selbst rechnen"
       }
     },
     "number": {
@@ -99,6 +102,18 @@
           "grid_charge": "Netzladen",
           "hold": "Entladesperre"
         }
+      },
+      "window_import": {
+        "name": "Fenster bezogen"
+      },
+      "window_open": {
+        "name": "Fenster offen"
+      },
+      "window_allowed": {
+        "name": "Fenster erlaubt"
+      },
+      "window_mean": {
+        "name": "Fenster Mittelwert"
       }
     }
   }

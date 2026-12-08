@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.evcc_peak_fronius.const import DOMAIN
@@ -591,3 +593,72 @@ async def test_select_with_translated_keys(
     await tick(hass, freezer)
     await evcc(hass, request="normal")
     assert fronius.take() == [("mode", "auto")]
+
+
+async def test_own_window(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """With the window switch on, the integration shaves against the rest budget
+    of the quarter hour instead of evcc's limit; off by default.
+    """
+    await setup(hass, mock_config_entry, freezer)
+    window = f"switch.{PREFIX}_window"
+    assert hass.states.get(window).state == "off"
+    attrs = hass.states.get(f"sensor.{PREFIX}_status").attributes
+    assert attrs["window_enabled"] is False
+    assert attrs["window_allowed_w"] is None
+
+    await hass.services.async_call("switch", "turn_on", {"entity_id": window}, blocking=True)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    fronius.take()
+
+    for key in ("import", "open", "allowed", "mean"):
+        state = hass.states.get(f"sensor.{PREFIX}_window_{key}")
+        assert state is not None, key
+        assert state.state == "unknown", "untrusted until the first whole quarter"
+
+    # a low import through 12:15, the new quarter is measured from its start
+    while dt_util.utcnow() < datetime.fromisoformat("2026-10-25 12:16:00+00:00"):
+        fronius.measure(500, 0, 50)
+        await tick(hass, freezer, 5)
+        if dt_util.utcnow().minute == 15 and dt_util.utcnow().second < 10:
+            await evcc(hass, limit=2000)  # evcc's sign of life of the new quarter
+    attrs = hass.states.get(f"sensor.{PREFIX}_status").attributes
+    assert attrs["window_valid"] is True
+    # 500 W for about a minute: (2000 W * 900 s - 500 W * 60 s) / 840 s = 2107 W
+    assert 2050 < attrs["window_allowed_w"] < 2150, "budget left: more than the limit"
+    assert attrs["window_start"] == datetime.fromisoformat("2026-10-25 12:15:00+00:00")
+    assert attrs["window_budget_kwh"] == 0.5
+    assert attrs["window_limit_w"] == 2000
+
+    def sensor(key: str) -> float:
+        return float(hass.states.get(f"sensor.{PREFIX}_window_{key}").state)
+
+    assert sensor("allowed") == attrs["window_allowed_w"]
+    assert sensor("import") == pytest.approx(500 * 60 / 3.6e6, abs=0.002)
+    assert sensor("open") == pytest.approx(0.5 - sensor("import"), abs=0.001)
+    # the reading crossing 12:15 counts whole for the new quarter (one sample)
+    assert sensor("mean") == pytest.approx(500, abs=50)
+
+    # below the threshold the battery covers only what exceeds the rest budget
+    fronius.measure(3000, 0, 15)
+    await tick(hass, freezer, 5)
+    allowed = hass.states.get(f"sensor.{PREFIX}_status").attributes["window_allowed_w"]
+    discharge = [v for e, v in fronius.take() if e == DISCHARGE]
+    assert discharge, "a discharge limit was written"
+    assert discharge[-1] < 1000, "less than against evcc's limit (3000 - 2000)"
+    assert discharge[-1] == pytest.approx(3000 - allowed, abs=10)
+
+    # switched off: evcc's limit again
+    await hass.services.async_call("switch", "turn_off", {"entity_id": window}, blocking=True)
+    fronius.measure(3000, 0, 15)
+    await tick(hass, freezer, 5)
+    assert [v for e, v in fronius.take() if e == DISCHARGE][-1] == 1000
+    attrs = hass.states.get(f"sensor.{PREFIX}_status").attributes
+    assert attrs["window_allowed_w"] is None
+    # still measured with the switch off, for comparison
+    assert attrs["window_cap_w"] is not None
+    assert sensor("allowed") == attrs["window_cap_w"]

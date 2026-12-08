@@ -44,6 +44,7 @@ from .const import (
     DOMAIN,
     EVAL_INTERVAL_S,
     LIMIT_LATE_S,
+    METER_STALE_S,
     MIN_EVAL_GAP_S,
     MIN_WRITE_GAP_S,
     MODE_ATTEMPTS_BEFORE_RESET,
@@ -57,6 +58,7 @@ from .const import (
     REQUEST_NORMAL,
     STORAGE_VERSION,
 )
+from .fenster import Window
 from .regelung import (
     DISCHARGE_MAX,
     STATUS_METER_OUTAGE,
@@ -125,6 +127,9 @@ class PeakController:
         self.threshold = 20.0
         self.request = REQUEST_NORMAL
         self.grid_charge_power = 0.0
+        # the 15 minute window measured by the integration (switch), see fenster.py
+        self.window_enabled = False
+        self.window = Window()
 
         # Control state.
         self.owned = False
@@ -292,6 +297,13 @@ class PeakController:
         )
 
     @callback
+    def set_window_enabled(self, enabled: bool) -> None:
+        """Measure the 15 minute window here (on) or take evcc's limit as is."""
+        self.window_enabled = enabled
+        self._notify()
+        self.schedule()
+
+    @callback
     def set_threshold(self, threshold: float) -> None:
         """Soc threshold of the reserve (written by evcc)."""
         self.threshold = threshold
@@ -371,6 +383,16 @@ class PeakController:
         if self._reconnect_until is not None and now < self._reconnect_until:
             # the values look fresh but repeat the last read: a meter outage
             updated = None
+        # the window counts in every evaluation, so it is complete once switched on
+        if grid is None or updated is None or now - updated > timedelta(seconds=METER_STALE_S):
+            self.window.gap()
+        else:
+            self.window.add(grid, now)
+        shave_limit = None
+        if self.window_enabled:
+            shave_limit = self.window.limit(self.limit, now)
+        else:
+            self.window.cap = None
         return Inputs(
             now=now,
             enabled=self.enabled,
@@ -383,6 +405,7 @@ class PeakController:
             grid=grid,
             grid_updated=updated,
             battery=battery,
+            shave_limit=shave_limit,
         )
 
     async def async_evaluate(self) -> None:

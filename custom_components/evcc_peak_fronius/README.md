@@ -31,6 +31,23 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
   wiederholt.
 - **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar):
   Entladegrenze auf Maximum.
+- **15-min-Fenster selbst rechnen** (Schalter, Standard aus): die Integration
+  summiert den Bezug je Viertelstunde (:00/:15/:30/:45, Einspeisung zählt 0) und
+  regelt gegen das restliche Budget statt gegen das Limit:
+  `(Limit × 900 s − Bezug) / Restzeit`, nie unter 0. In den ersten und letzten 30 s
+  höchstens das Limit. Nach einer Messlücke über 30 s, einem Messausfall oder einem
+  Neustart gilt bis zur nächsten Viertelgrenze das Limit. evcc schreibt dann die
+  Peak-Grenze statt seines Fensterwerts (Einstellung „15-min-Messung: Home Assistant“),
+  sonst zählte das Fenster doppelt. Gezählt wird auch bei ausgeschaltetem
+  Schalter, damit sich das Fenster vorher loggen und mit evcc vergleichen lässt.
+  Sensoren der laufenden Viertelstunde (unbekannt, solange sie nicht vollständig
+  gemessen ist): `window_import` (schon bezogen, kWh), `window_open` (noch offen
+  bis Limit × 15 min, kWh), `window_allowed` (erlaubte Leistung für den Rest, W)
+  und `window_mean` (bisheriger Mittelwert, W). Der Status-Sensor zeigt dazu
+  `window_enabled`, `window_valid`, `window_start`, `window_remaining_s`,
+  `window_limit_w`, `window_budget_kwh`, `window_import_kwh`, `window_open_kwh`,
+  `window_mean_w`, `window_cap_w` (was das Fenster erlauben würde) und
+  `window_allowed_w` (was gerade gilt, nur mit Schalter an).
 - **Lebenszeichen von evcc:** evcc schreibt das Limit mindestens einmal je
   Viertelstunde (:00/:15/:30/:45), auch mit gleichem Wert; das Limit zeigt immer
   den zuletzt geschriebenen Wert. Kommt bis 2 min nach Viertelbeginn nichts,
@@ -55,6 +72,9 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
 | Entität | Bedeutung |
 |---|---|
 | `switch.evcc_peak_fronius_peak_shaving` | Peak Shaving an/aus |
+| `switch.evcc_peak_fronius_window` | 15-min-Fenster selbst rechnen (Standard aus), evcc kann ihn passend zu „15-min-Messung“ schalten |
+| `sensor.evcc_peak_fronius_window_import` / `_window_open` | Fenster: schon bezogen / noch offen (kWh) |
+| `sensor.evcc_peak_fronius_window_allowed` / `_window_mean` | Fenster: erlaubte Leistung für den Rest / bisheriger Mittelwert (W) |
 | `number.evcc_peak_fronius_limit` | erlaubte Netzleistung im laufenden 15-min-Fenster (W), zugleich Lebenszeichen |
 | `number.evcc_peak_fronius_soc_threshold` | SoC-Schwelle (Reserve, %) |
 | `select.evcc_peak_fronius_request` | `normal` / `grid_charge` / `hold`, gesetzt von den Skripten der Batteriemodi |
