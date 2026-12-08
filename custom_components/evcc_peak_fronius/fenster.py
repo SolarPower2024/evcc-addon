@@ -26,6 +26,18 @@ from .regelung import quarter_start
 
 WINDOW_GUARD_S = 30.0  # meter clock drift tolerated at a quarter boundary
 
+# Values of the running quarter (``Window.values``), status attributes and sensors.
+VALUE_KEYS = (
+    "window_start",
+    "window_remaining_s",
+    "window_import_kwh",
+    "window_limit_w",
+    "window_budget_kwh",
+    "window_open_kwh",
+    "window_mean_w",
+    "window_cap_w",
+)
+
 
 def window_cap(limit: float, start: datetime, sample_at: datetime, import_kwh: float) -> float:
     """Return the import allowed for the rest of the quarter, in W.
@@ -103,10 +115,49 @@ class Window:
         self.cap = window_cap(limit, self.quarter, self._sample_at, self.import_kwh)
         return self.cap
 
-    def status(self) -> dict[str, object]:
+    def values(self, limit: float, now: datetime) -> dict[str, object]:
+        """Return the state of the running quarter, for logging and comparison.
+
+        Shown whether the switch is on or off, so the window can be watched
+        before it controls anything. ``window_cap_w`` is what the window allows
+        now (applied only with the switch on, see ``window_allowed_w``). All
+        values are None while the quarter is not trusted; the budget values
+        also without a limit.
+        """
+        trusted = (
+            self.valid
+            and self.quarter is not None
+            and self._sample_at is not None
+            and (now - self.quarter).total_seconds() < QUARTER_S
+        )
+        if not trusted or self.quarter is None or self._sample_at is None:
+            return dict.fromkeys(VALUE_KEYS)
+        elapsed = (self._sample_at - self.quarter).total_seconds()
+        remaining = max(0.0, QUARTER_S - (now - self.quarter).total_seconds())
+        mean = self.import_kwh * 3.6e6 / elapsed if elapsed > 0 else None
+        values: dict[str, object] = dict.fromkeys(VALUE_KEYS)
+        values.update(
+            window_start=self.quarter,
+            window_remaining_s=round(remaining),
+            window_import_kwh=round(self.import_kwh, 3),
+            window_mean_w=round(mean) if mean is not None else None,
+        )
+        if limit > 0:
+            budget = limit * QUARTER_S / 3.6e6
+            values.update(
+                window_limit_w=round(limit),
+                window_budget_kwh=round(budget, 3),
+                window_open_kwh=round(max(0.0, budget - self.import_kwh), 3),
+                window_cap_w=round(
+                    window_cap(limit, self.quarter, self._sample_at, self.import_kwh)
+                ),
+            )
+        return values
+
+    def status(self, limit: float, now: datetime) -> dict[str, object]:
         """Return the attributes of the status sensor."""
         return {
             "window_valid": self.valid,
-            "window_import_kwh": round(self.import_kwh, 3) if self.valid else None,
             "window_allowed_w": round(self.cap) if self.cap is not None else None,
+            **self.values(limit, now),
         }

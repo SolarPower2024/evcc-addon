@@ -63,6 +63,11 @@ KEY_SOC_THRESHOLD = "soc_threshold"
 KEY_REQUEST = "request"
 KEY_GRID_CHARGE_POWER = "grid_charge_power"
 KEY_STATUS = "status"
+# sensors of the 15 minute window (fenster.py)
+KEY_WINDOW_IMPORT = "window_import"
+KEY_WINDOW_OPEN = "window_open"
+KEY_WINDOW_ALLOWED = "window_allowed"
+KEY_WINDOW_MEAN = "window_mean"
 
 # Control.
 EVAL_INTERVAL_S = 5  # periodic evaluation besides the state events

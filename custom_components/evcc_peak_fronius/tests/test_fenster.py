@@ -6,7 +6,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from custom_components.evcc_peak_fronius.fenster import WINDOW_GUARD_S, Window, window_cap
+from custom_components.evcc_peak_fronius.fenster import (
+    VALUE_KEYS,
+    WINDOW_GUARD_S,
+    Window,
+    window_cap,
+)
 from custom_components.evcc_peak_fronius.regelung import Inputs, decide
 
 Q = datetime(2026, 10, 25, 12, 0, tzinfo=UTC)  # start of a quarter
@@ -58,11 +63,61 @@ def test_quarter_trusted_after_continuous_readings() -> None:
     cap = w.limit(2000, now)
     assert cap == pytest.approx((2000 * 900 - 1000 * 305) / 600)
     assert w.cap == cap
-    assert w.status() == {
-        "window_valid": True,
-        "window_import_kwh": round(1000 * 305 / 3.6e6, 3),
-        "window_allowed_w": round(cap),
+    status = w.status(2000, now)
+    assert status["window_valid"] is True
+    assert status["window_import_kwh"] == round(1000 * 305 / 3.6e6, 3)
+    assert status["window_allowed_w"] == round(cap)
+    assert status["window_cap_w"] == round(cap)
+
+
+def test_values_for_logging() -> None:
+    """Start, rest time, budget, open budget and mean of the running quarter."""
+    w = Window()
+    feed(w, Q - timedelta(seconds=10), 5, 1000)
+    now = feed(w, Q, 300, 1200)
+    imported = (1000 * 5 + 1200 * 300) / 3.6e6
+    values = w.values(2000, now)
+    assert values == {
+        "window_start": Q,
+        "window_remaining_s": 600,
+        "window_import_kwh": round(imported, 3),
+        "window_limit_w": 2000,
+        "window_budget_kwh": 0.5,
+        "window_open_kwh": round(0.5 - imported, 3),
+        "window_mean_w": round(imported * 3.6e6 / 300),
+        "window_cap_w": round((2000 * 900 - imported * 3.6e6) / 600),
     }
+    assert w.cap is None, "values() does not apply the window"
+    # the attribute of the applied window stays empty with the switch off
+    assert w.status(2000, now)["window_allowed_w"] is None
+
+
+def test_values_open_budget_never_negative() -> None:
+    w = Window()
+    feed(w, Q - timedelta(seconds=10), 5, 5000)
+    now = feed(w, Q, 600, 5000)
+    values = w.values(2000, now)
+    assert values["window_open_kwh"] == 0
+    assert values["window_cap_w"] == 0
+    assert values["window_mean_w"] == pytest.approx(5000, abs=50)
+
+
+def test_values_unknown_while_untrusted_or_without_limit() -> None:
+    w = Window()
+    now = feed(w, Q + timedelta(minutes=5), 60, 1000)
+    assert set(w.values(2000, now).values()) == {None}
+    assert set(w.status(2000, now)) >= set(VALUE_KEYS)
+
+    feed(w, Q + timedelta(minutes=14, seconds=50), 5, 1000)
+    now = feed(w, Q + timedelta(minutes=15), 60, 1000)
+    values = w.values(0, now)
+    assert values["window_start"] == Q + timedelta(minutes=15)
+    assert values["window_mean_w"] is not None
+    assert values["window_budget_kwh"] is None
+    assert values["window_open_kwh"] is None
+    assert values["window_cap_w"] is None
+    # an earlier quarter's sum is not shown in the next one
+    assert set(w.values(2000, now + timedelta(minutes=15)).values()) == {None}
 
 
 def test_export_counts_zero() -> None:

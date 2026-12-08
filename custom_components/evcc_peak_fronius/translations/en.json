@@ -92,7 +92,11 @@
           "grid_charge": "Grid charging",
           "hold": "Hold"
         }
-      }
+      },
+      "window_import": { "name": "Window import" },
+      "window_open": { "name": "Window open" },
+      "window_allowed": { "name": "Window allowed" },
+      "window_mean": { "name": "Window mean" }
     }
   }
 }

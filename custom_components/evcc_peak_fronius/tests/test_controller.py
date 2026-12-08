@@ -615,6 +615,11 @@ async def test_own_window(
     await evcc(hass, threshold=20, on=True, limit=2000)
     fronius.take()
 
+    for key in ("import", "open", "allowed", "mean"):
+        state = hass.states.get(f"sensor.{PREFIX}_window_{key}")
+        assert state is not None, key
+        assert state.state == "unknown", "untrusted until the first whole quarter"
+
     # a low import through 12:15, the new quarter is measured from its start
     while dt_util.utcnow() < datetime.fromisoformat("2026-10-25 12:16:00+00:00"):
         fronius.measure(500, 0, 50)
@@ -625,6 +630,18 @@ async def test_own_window(
     assert attrs["window_valid"] is True
     # 500 W for about a minute: (2000 W * 900 s - 500 W * 60 s) / 840 s = 2107 W
     assert 2050 < attrs["window_allowed_w"] < 2150, "budget left: more than the limit"
+    assert attrs["window_start"] == datetime.fromisoformat("2026-10-25 12:15:00+00:00")
+    assert attrs["window_budget_kwh"] == 0.5
+    assert attrs["window_limit_w"] == 2000
+
+    def sensor(key: str) -> float:
+        return float(hass.states.get(f"sensor.{PREFIX}_window_{key}").state)
+
+    assert sensor("allowed") == attrs["window_allowed_w"]
+    assert sensor("import") == pytest.approx(500 * 60 / 3.6e6, abs=0.002)
+    assert sensor("open") == pytest.approx(0.5 - sensor("import"), abs=0.001)
+    # the reading crossing 12:15 counts whole for the new quarter (one sample)
+    assert sensor("mean") == pytest.approx(500, abs=50)
 
     # below the threshold the battery covers only what exceeds the rest budget
     fronius.measure(3000, 0, 15)
@@ -640,4 +657,8 @@ async def test_own_window(
     fronius.measure(3000, 0, 15)
     await tick(hass, freezer, 5)
     assert [v for e, v in fronius.take() if e == DISCHARGE][-1] == 1000
-    assert hass.states.get(f"sensor.{PREFIX}_status").attributes["window_allowed_w"] is None
+    attrs = hass.states.get(f"sensor.{PREFIX}_status").attributes
+    assert attrs["window_allowed_w"] is None
+    # still measured with the switch off, for comparison
+    assert attrs["window_cap_w"] is not None
+    assert sensor("allowed") == attrs["window_cap_w"]
