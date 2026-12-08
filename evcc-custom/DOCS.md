@@ -198,6 +198,19 @@ power entity under Batterie-Netzladen.
 | --- | --- |
 | grid charging | manual on, `Charge`, charge power; afterwards charge power 0 and manual off |
 
+**Ansteuerung** (below Netzladen (nur Marstek), default **Alt**): *Alt* works as
+in the table above. *Neu* is for the Marstek-Steuerung 2.0.1 or later: evcc
+writes only the **Anforderung** (select with `normal`, `grid_charge`, `hold`,
+e.g. `select.omnibattery_evcc_request`) and the **Netzladeleistung**
+(e.g. `number.omnibattery_evcc_grid_charge_power`, used instead of the charge
+power entity under Batterie-Netzladen). Grid charging: power, then
+`grid_charge`; a hold of evcc's battery mode: `hold`; otherwise `normal` and
+power 0. No manual control, no forced mode, no threshold of 100 % for a hold.
+The limit is the sign of life: evcc writes it at least once per quarter hour,
+also with peak shaving off; without it the Marstek-Steuerung treats every
+request as `normal`. Switching, a changed entity and stopping evcc set
+`normal` and 0 first.
+
 The SOC threshold is at least 20 %. There is no hysteresis for Marstek. Home
 Assistant scripts for the evcc battery modes must not switch the manual
 control, the mode or the charge power. On the battery page the soc selects of
@@ -238,6 +251,14 @@ The energy drawn comes from, in this order:
 The dialog shows which one is in use. A counter that fails or stops updating is
 replaced by the grid power until the quarter hour ends, with a warning in the
 log. Grid charging still pauses on the momentary demand above the limit.
+
+**15-min-Messung** (Peak Shaving dialog, Marstek and BYD; default **evcc**):
+who computes this window for the battery. With **evcc** it works as described
+above and evcc writes `allowed`. With **Home Assistant** the controller in HA
+(Marstek-Steuerung, evcc Peak Fronius) computes the window itself and evcc
+writes only the fixed limit, exactly (every change), so the window is not counted twice. Optional
+**Schalter 15-min-Fenster in HA**: evcc turns it on for Home Assistant and off
+for evcc; without it, set the switch in HA to match.
 
 ### Why the demand is not simply the grid meter reading
 
@@ -593,16 +614,13 @@ or tests. Each action asks for confirmation:
 - **Peak des Monats zurücksetzen**: the quarter hours so far no longer count
   for the peak, the limit starts again from the configured value. The
   statistics keep the real peak, the grid operator bills that one.
-- **Einspeisung löschen**: sets the feed-in of the chosen days (up to
-  yesterday) to 0 kWh, the revenue follows. **Prüfen** shows energy and revenue
-  first; needs the admin password and cannot be undone, download a backup
-  first.
 - **Einspeisung neu berechnen**: recalculates the feed-in of the chosen days
   (up to yesterday) per quarter hour from PV, battery, grid import and home
   consumption, at most what PV and battery delivered, e.g. after a wrong export
   sensor. Import, consumption, PV, battery and the EEG meter stay unchanged;
   quarter hours without stored home consumption are left as they are.
-  **Prüfen** shows old and new feed-in and revenue; same protection as above.
+  **Prüfen** shows old and new feed-in and revenue; needs the admin password
+  and cannot be undone, download a backup first.
 - **Lücken berechnen**: after a restart evcc writes the energy of the downtime
   into one quarter hour and leaves a hole before it. This spreads that energy
   over the missing quarter hours (gaps up to 7 days) in the shape of the day
@@ -618,8 +636,8 @@ or tests. Each action asks for confirmation:
 
 ## 18. Absences and trips (Abwesenheiten und Fahrten)
 
-Per vehicle, in the charging plan dialog and in the vehicle settings: when the
-car is away (once, or weekly on chosen days), with an occasion, departure and
+Per vehicle, in its own window opened from Mehr › Fahrzeuge (field
+**Fahrten**) or from the charging plan: when the car is away (once, or weekly on chosen days), with an occasion, departure and
 return. Optionally a distance in km (**Hin und zurück** on by default) and a
 minimum charge on arrival (default: the vehicle's minimum soc, else 20 %): the
 car then gets a goal at the departure (reserve + trip, at most 100 %), so it
@@ -627,9 +645,10 @@ leaves with enough charge and the cheap hours before the trip are used. A plan
 that falls inside an absence moves to the departure. **Nächstes Mal
 aussetzen** skips the next departure of a weekly entry.
 
-**km umrechnen aus**, per vehicle: past charging sessions (default, needs at
+**km → %** (Mehr › Fahrzeuge), per vehicle: past charging sessions (default, needs at
 least 3 drives in 30 days), the range the car reports, or a fixed consumption
-in kWh/100 km. Without entries nothing changes.
+in kWh/100 km. The optimizer shows the battery charge after the trips (its own
+line dashed behind it). Without entries nothing changes.
 
 ## Backup
 
