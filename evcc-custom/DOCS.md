@@ -198,6 +198,19 @@ power entity under Batterie-Netzladen.
 | --- | --- |
 | grid charging | manual on, `Charge`, charge power; afterwards charge power 0 and manual off |
 
+**Ansteuerung** (below Netzladen (nur Marstek), default **Alt**): *Alt* works as
+in the table above. *Neu* is for the Marstek-Steuerung 2.0.1 or later: evcc
+writes only the **Anforderung** (select with `normal`, `grid_charge`, `hold`,
+e.g. `select.omnibattery_evcc_request`) and the **Netzladeleistung**
+(e.g. `number.omnibattery_evcc_grid_charge_power`, used instead of the charge
+power entity under Batterie-Netzladen). Grid charging: power, then
+`grid_charge`; a hold of evcc's battery mode: `hold`; otherwise `normal` and
+power 0. No manual control, no forced mode, no threshold of 100 % for a hold.
+The limit is the sign of life: evcc writes it at least once per quarter hour,
+also with peak shaving off; without it the Marstek-Steuerung treats every
+request as `normal`. Switching, a changed entity and stopping evcc set
+`normal` and 0 first.
+
 The SOC threshold is at least 20 %. There is no hysteresis for Marstek. Home
 Assistant scripts for the evcc battery modes must not switch the manual
 control, the mode or the charge power. On the battery page the soc selects of
@@ -243,7 +256,7 @@ log. Grid charging still pauses on the momentary demand above the limit.
 who computes this window for the battery. With **evcc** it works as described
 above and evcc writes `allowed`. With **Home Assistant** the controller in HA
 (Marstek-Steuerung, evcc Peak Fronius) computes the window itself and evcc
-writes only the fixed limit, so the window is not counted twice. Optional
+writes only the fixed limit, exactly (every change), so the window is not counted twice. Optional
 **Schalter 15-min-Fenster in HA**: evcc turns it on for Home Assistant and off
 for evcc; without it, set the switch in HA to match.
 

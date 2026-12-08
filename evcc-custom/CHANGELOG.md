@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.320.0-lm10
+
+- **Marstek: new setting "Ansteuerung"** below Netzladen (nur Marstek):
+  *Alt* (manual control, default = as before) or *Neu* (request like the
+  Fronius integration, needs Marstek-Steuerung 2.0.1). With *Neu* evcc writes
+  the request (normal / grid_charge / hold) and the grid charge power instead
+  of the manual control; enter `select.omnibattery_evcc_request` and
+  `number.omnibattery_evcc_grid_charge_power`. Switch back to *Alt* at any time.
+- **15-min-Messung: Home Assistant** now writes the peak limit exactly (a limit
+  of e.g. 6900 instead of 7000 W no longer stays). Nothing to do.
+
 ## 0.320.0-lm9
 
 - **Peak shaving: new setting "15-min-Messung"** (evcc or Home Assistant,
