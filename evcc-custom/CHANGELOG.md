@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.321.0-lm1
+
+- **evcc 0.321.0.** New time zone setting in the site settings: repeating plans
+  and all times in the ui follow it; check it once after the update.
+- **Autarkie replaces the green share:** EEG import counts like PV, battery
+  energy charged from the grid no longer does. In the api and MQTT
+  `greenShareHome`/`greenShareLoadpoints` are now
+  `autarkyHome`/`autarkyLoadpoints`; rename them if you use them.
+- **Energy overview:** "Eigenverbrauch" is now split into "Direktverbrauch" and
+  "Batterieladung".
+- **Battery price** comes from evcc, including the EEG share. The Mischpreis
+  sensor is optional; if one is entered it still takes precedence.
+- **Battery grid charging** is now checked by evcc at the main circuit, which
+  needs a meter for that. The battery's own circuit and priority are gone, and
+  limits of sub-circuits no longer apply to it. Check the battery's phases under
+  Netzladen: single-phase batteries need 1 (default 3).
+- **Grid charging card** shows why the battery is not charging right now.
+- **Absences and trips** follow the time zone of the instance.
+
 ## 0.320.0-lm10
 
 - **Marstek: new setting "Ansteuerung"** below Netzladen (nur Marstek):

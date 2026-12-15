@@ -6,7 +6,7 @@ until you switch something on. Everything is set up in the ui, no `evcc.yaml`
 entries are needed.
 
 Everything is configured in the evcc ui under **Konfiguration →
-Lastmanagement-Details** (Batterie-Stromkreis, Prioritäten, Abwurfschutz,
+Lastmanagement-Details** (Prioritäten, Abwurfschutz,
 Batterie-Netzladen, Peak Shaving, Batterie-Vermessung, Profile,
 Erweitert) and on the
 **Hausbatterie** page (profile, switches, limits, soc values). **Mehr → Peak
@@ -19,12 +19,11 @@ loads.
 One priority decides who gives way when a circuit runs out of budget:
 **lower is shed first.** For a loadpoint it is its regular evcc priority, the
 same one that distributes pv surplus, so pv surplus, planned charging and load
-management follow one order. The home battery has no evcc priority and keeps a
-value of its own on the same 0-10 scale.
+management follow one order. The home battery has no priority, see section 2.
 
 Set it under **Lastmanagement-Details → Prioritäten** for every loadpoint on a
-circuit and for the home battery once it is assigned to one: drag the loads into
-order, the most important on top. A drag numbers all of them from the bottom
+circuit: drag the loads into order, the most important on top. A drag numbers
+all of them from the bottom
 (0, 1, 2 …, at most 10). A loadpoint's value is also shown and editable in its
 own settings. Changes apply immediately. Loads without a circuit do not take
 part and are not listed. Without differing priorities nothing changes versus
@@ -40,9 +39,9 @@ loads below it draw enough to cover the excess.
 
 That only works if they give way. A load that keeps drawing more than it was
 allowed while its circuit is overloaded (tolerance 300 W or 10 %) is no longer
-counted on after 3 cycles (fixed). The next load up the priority order is then cut instead. Example: the
-battery is told to grid-charge at 3 kW but keeps drawing 6.25 kW, so the heater
-above it is switched off. As soon as the load follows its limit again it counts
+counted on after 3 cycles (fixed). The next load up the priority order is then
+cut instead. Example: a wallbox is told to charge at 3 kW but keeps drawing
+6.25 kW, so the heater above it is switched off. As soon as the load follows its limit again it counts
 again. The log shows a warning and the overview the event "folgt der Vorgabe
 nicht".
 
@@ -55,35 +54,31 @@ there is no measurement; without a power sensor it is also shown as the
 device's power. Without the field evcc uses the last measured power, or 3680 W
 (16 A) before the first measurement.
 
-## 2. Battery in load management
+## 2. Battery grid charging and the circuit
 
-The home battery's grid charging power counts against a circuit. Assign the
-circuit under **Lastmanagement-Details → Batterie-Stromkreis**; for the
-battery the circuit needs a power limit in kW, a current limit alone is not
-checked.
+evcc itself checks grid charging of the home battery against the **main
+circuit**: it starts when the expected charge power fits and pauses while the
+circuit is over its limit; the card then shows "Pausiert: zu wenig
+Leistung frei". This needs a meter on the main circuit, without one the battery is not
+checked. Limits of sub-circuits do not apply to it. The battery has no priority
+and no circuit of its own to choose.
 
 Under **Batterie-Netzladen** you choose how the battery charges from the grid:
 
 - **On/off** (no charge power entity): charging only starts when the full
-  expected charge power fits into the circuit.
+  expected charge power fits into the main circuit.
 - **Dynamic** (with a charge power entity, e.g. `input_number.battery_charge_power`):
-  evcc writes the permitted charge power in W every cycle, the smallest of the
-  expected charge power, the room below the peak limit (when peak shaving is on)
-  and the room in the circuit. Below 500 W it does not charge and writes 0. Your
-  Home Assistant automation sets the battery's charge power from it. The value
-  is fitted to the entity's min, max and step, rounded down so the limits hold.
+  evcc writes the permitted charge power in W every cycle, the smaller of the
+  expected charge power and the room below the peak limit (when peak shaving is
+  on). Below 500 W it does not charge and writes 0. Your Home Assistant
+  automation sets the battery's charge power from it. The value is fitted to the
+  entity's min, max and step, rounded down so the limits hold.
 
-A battery driven through Home Assistant mode scripts can only be switched on or
-off, so the **full expected charge power** (Batterie-Netzladen) has to fit into
-the budget, against the circuit's power and its current limit (the current spread
-over the battery phases, Erweitert, default 3; with a current limit on the battery's circuit or one above it the phases must be set, otherwise grid charging stays off and the field is shown in red). Set it to the power the battery realistically draws, not its
-nameplate maximum, otherwise grid charging blocks itself unnecessarily. Empty
-falls back to the sum of the battery meters' maximum charge power; with neither,
-grid charging on a circuit stays off.
-
-After load management stopped grid charging it waits (Erweitert, default
-5 minutes), as stopping it frees exactly the power that would let it start
-again.
+Set the **expected charge power** to what the battery realistically draws, not
+its nameplate maximum, otherwise grid charging blocks itself unnecessarily.
+Empty falls back to the sum of the battery meters' maximum charge power. **Phasen
+der Batterie** (default 3, single-phase battery: 1) counts for the main
+circuit's current limit.
 
 ## 3. Soc-based grid charging
 
@@ -95,6 +90,9 @@ the soc is at or below the start value and runs until the stop value is reached.
 It goes through the same battery mode path as price-based grid charging, so a
 Home Assistant battery triggers its `modeCharge` script as usual. The battery's
 own `maxsoc` still applies on top as a hard ceiling.
+
+While the battery should charge but does not, the card shows the reason, e.g.
+"Pausiert: zu wenig Leistung frei".
 
 On the energy page the battery's charging from the grid (any kind) shows as its own
 orange part of the grid import, in the overview, the grid card, **Verwendung** and
@@ -335,15 +333,16 @@ Without a pair evcc behaves as usual.
   feed-in and EEG, the summary rings show EEG export and EEG import, generation
   is your own PV only, and the savings use the EEG import price. The rings count
   the EEG import wherever its counter has values (the savings only where an EEG
-  price is stored). The overview chart splits **Eigenverbrauch** into your own
-  PV and **EEG-Bezug** in blue (needs the counter only). The energy flow shows
+  price is stored). The overview chart shows **Direktverbrauch** and
+  **Batterieladung**, with **EEG-Bezug** in blue (needs the counter only). The energy flow shows
   the EEG import as its own blue source.
 - **Charging sessions and costs per consumer:** EEG import that reaches a
   consumer counts at the EEG import price.
 - **Hausakku → Mischpreis** (optional): a sensor with the price per kWh of the
   home battery's energy, in ct/kWh or your currency per kWh. Charging sessions
   and costs per consumer value battery energy at this price; empty or without a
-  value it is the feed-in tariff. Past values keep the price of their quarter
+  value evcc works it out from what charged the battery (EEG import counts at
+  its price), the card shows "von evcc". Past values keep the price of their quarter
   hour.
 - **Optimizer:** with an export pair it plans the feed-in at a blended price
   from the EEG share of the last 28 days per hour, never above the grid price;
@@ -372,13 +371,13 @@ to set; with the shed guard the two also do not flap.
 
 Once a circuit has a **Max. Leistung** or **Max. Stromstärke**, the dialog
 **Mehr → Peak Shaving** (without peak shaving it is called **Lastmanagement**)
-lists every load on a circuit, including battery grid charging as "Batterie
-(Netzladen)", by priority (throttled and switched off from the bottom up), with
-its power, its state (charging, throttled, waiting, shed with the time it stays
-off, paused, off), a lock while the shed guard holds it off, and a mark when the
-optimizer decides. Below, **Letzte Eingriffe** shows the latest load management
-actions (shed, switched on again, throttled, not following its limit, grid
-charging blocked); the peak events stay under **Zuletzt**. The events are kept in memory and start empty
+lists every load on a circuit by priority (throttled and switched off from the
+bottom up), with its power, its state (charging, throttled, waiting, shed with
+the time it stays off, paused, off), a lock while the shed guard holds it off,
+and a mark when the optimizer decides. With a meter on the main circuit, battery
+grid charging is listed too, as "Batterie (Netzladen)". Below, **Letzte Eingriffe** shows the latest load management
+actions (shed, switched on again, throttled, not following its limit); the peak
+events stay under **Zuletzt**. The events are kept in memory and start empty
 after a restart.
 
 There is no switch to turn load management off any more: the circuits always
@@ -409,9 +408,9 @@ and the battery page shows which one failed.
 
 Under **Lastmanagement-Details → Erweitert**, in four collapsed groups
 (Lastmanagement, Peak Shaving, Batterie-Netzladen, Optimizer): grid charge
-hold-off after a peak or the circuit stopped it (5 min), reservation expiry for
-waiting higher priority loads (10 min), the battery's phases for current limits
-(3), the minute from which the peak shaving budget stops growing (12), the cycles
+hold-off after a peak (5 min), reservation expiry for
+waiting higher priority loads (10 min), the minute from which the peak shaving
+budget stops growing (12), the cycles
 after which a load ignoring its limit is no longer counted on (3, 0 = off), and
 the longest the optimizer plans soc-based battery grid charging from the start to
 the stop soc (3 h): it plans the charging time at the grid charge power, at most
@@ -468,7 +467,7 @@ charge plans, so do not use a fixed one together with a dynamic grid tariff.
 **Automatic mode:** evcc's optimizer settings offer an automatic mode (battery
 only, or battery and loadpoints); it now works together with the fork. The
 optimizer decides the battery mode, the peak limit and the circuits stay hard
-limits: its grid charging passes the same gate as the fork's own (circuit,
+limits: its grid charging passes the same checks as the fork's own (main circuit,
 peak, charge power) and becomes hold when refused; a hold gives way to normal
 while a peak has to be covered. Soc grid charging is a target for it (start =
 lower bound, stop = goal), price based grid charging is the optimizer's. A
@@ -643,7 +642,8 @@ minimum charge on arrival (default: the vehicle's minimum soc, else 20 %): the
 car then gets a goal at the departure (reserve + trip, at most 100 %), so it
 leaves with enough charge and the cheap hours before the trip are used. A plan
 that falls inside an absence moves to the departure. **Nächstes Mal
-aussetzen** skips the next departure of a weekly entry.
+aussetzen** skips the next departure of a weekly entry. Times are in the time
+zone set in evcc's site settings.
 
 **km → %** (Mehr › Fahrzeuge), per vehicle: past charging sessions (default, needs at
 least 3 drives in 30 days), the range the car reports, or a fixed consumption
