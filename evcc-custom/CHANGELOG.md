@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.321.1-lm1
+
+- **To do once: grid charge power.** "Erwartete Netzladeleistung" below
+  Batterie → Netzladen is gone, its value is **not** taken over. Note it before
+  the update and enter it afterwards at the battery device (Konfiguration →
+  battery → "Erweiterte Einstellungen anzeigen" → **Netzladeleistung**). Empty uses the maximum charge
+  power, if the maximum discharge power is set too. With neither, and a meter on
+  the main circuit, grid charging does not start; the card shows the reason.
+- **evcc 0.321.1** and everything evcc merged up to 19 December: the limit of
+  the monthly peak (Netzbezugsspitze) now comes from evcc itself and uses the
+  rest of the running quarter hour, the charging plan respects the limits of the
+  circuits, fixes for several vehicles and chargers.
+- **Marstek:** only the request (Anforderung) is left, the choice *Ansteuerung*
+  and the manual control are gone. Nothing to do if you already use *Neu*. With
+  *Alt*: enter Anforderung and Netzladeleistung below Netzladen (nur Marstek)
+  and switch the manual control off (needs Marstek-Steuerung 2.0.1). A missing
+  entity is now logged.
+- **Debug:** "Einspeisung neu berechnen" is gone, "Lücken berechnen" stays.
+
 ## 0.321.0-lm1
 
 - **evcc 0.321.0.** New time zone setting in the site settings: repeating plans

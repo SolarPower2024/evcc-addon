@@ -74,9 +74,12 @@ Under **Batterie-Netzladen** you choose how the battery charges from the grid:
   automation sets the battery's charge power from it. The value is fitted to the
   entity's min, max and step, rounded down so the limits hold.
 
-Set the **expected charge power** to what the battery realistically draws, not
-its nameplate maximum, otherwise grid charging blocks itself unnecessarily.
-Empty falls back to the sum of the battery meters' maximum charge power. **Phasen
+The expected charge power is the field **Netzladeleistung** of the battery device
+(Konfiguration → battery → **Erweiterte Einstellungen anzeigen**). Set it to what the battery
+realistically draws, not its nameplate maximum, otherwise grid charging blocks
+itself unnecessarily. Empty falls back to the battery's maximum charge power,
+which only counts if the maximum discharge power is set too. If neither is known and the main circuit has a
+meter, grid charging does not start; the card names the missing setting. **Phasen
 der Batterie** (default 3, single-phase battery: 1) counts for the main
 circuit's current limit.
 
@@ -188,30 +191,25 @@ Omnibattery's own peak shaving (Spitzenlastkappung) regulates every second on
 its own meter, e.g. `switch.marstek_venus_system_spitzenlastkappung`,
 `number.marstek_venus_system_spitzenlastkappung_limit` and
 `number.marstek_venus_system_spitzenlastkappung_soc_schwelle`. Below
-**Netzladen (nur Marstek)** the manual control switch and the force mode select
-(options `None`, `Charge`, `Discharge`) for grid charging, with the charge
-power entity under Batterie-Netzladen.
+**Netzladen (nur Marstek)** enter the **Anforderung** (select with `normal`,
+`grid_charge`, `hold`, e.g. `select.omnibattery_evcc_request`) and the
+**Netzladeleistung** (e.g. `number.omnibattery_evcc_grid_charge_power`, used
+instead of the charge power entity under Batterie-Netzladen). This needs the
+Marstek-Steuerung 2.0.1 or later.
 
 | Situation | What evcc writes |
 | --- | --- |
-| grid charging | manual on, `Charge`, charge power; afterwards charge power 0 and manual off |
+| grid charging | the charge power, then `grid_charge` |
+| evcc holds the battery | `hold`, charge power 0 |
+| otherwise | `normal`, charge power 0; the battery regulates itself |
 
-**Ansteuerung** (below Netzladen (nur Marstek), default **Alt**): *Alt* works as
-in the table above. *Neu* is for the Marstek-Steuerung 2.0.1 or later: evcc
-writes only the **Anforderung** (select with `normal`, `grid_charge`, `hold`,
-e.g. `select.omnibattery_evcc_request`) and the **Netzladeleistung**
-(e.g. `number.omnibattery_evcc_grid_charge_power`, used instead of the charge
-power entity under Batterie-Netzladen). Grid charging: power, then
-`grid_charge`; a hold of evcc's battery mode: `hold`; otherwise `normal` and
-power 0. No manual control, no forced mode, no threshold of 100 % for a hold.
 The limit is the sign of life: evcc writes it at least once per quarter hour,
 also with peak shaving off; without it the Marstek-Steuerung treats every
-request as `normal`. Switching, a changed entity and stopping evcc set
-`normal` and 0 first.
+request as `normal`. A changed battery type or entity and stopping evcc set
+`normal` and 0 first. A missing entity is logged once.
 
 The SOC threshold is at least 20 %. There is no hysteresis for Marstek. Home
-Assistant scripts for the evcc battery modes must not switch the manual
-control, the mode or the charge power. On the battery page the soc selects of
+Assistant scripts for the evcc battery modes must not switch this battery. On the battery page the soc selects of
 soc grid charging offer 15 % down to 11 % in 1 % steps for this type (a Marstek
 stops at 11 %); the reserve starts at 20 %.
 
@@ -304,7 +302,7 @@ The Hausbatterie page shows the raised limit and your own one.
 The Leistungstarif entry is removed until evcc offers its own view. evcc keeps
 recording each month's peak and keeps values entered earlier.
 
-### Grid import limit for loads (Netzbezugsspitze, preview)
+### Grid import limit for loads (Netzbezugsspitze)
 
 Konfiguration → **Externe Begrenzung** → **Statische Limits**, opened from the value
 on the Hausbatterie page. Otherwise it needs **Einstellungen → Experimentell** and
@@ -312,7 +310,8 @@ shows with the country Austria or Belgium, or once a value is set. It keeps load
 of the value set here and the month's highest quarter hour so far, read from the
 main circuit's meter if it has an energy counter, else from the grid meter.
 
-- This is a preview of a function evcc has not finished; it may change or go away.
+- This is evcc's own function. Within a quarter hour the loads are held to what is left of
+  its budget.
 - It is also peak shaving's limit. The battery keeps covering peaks in **Schnell**.
 - **Schnell** on a vehicle charging point lifts it for the whole home, also without a car. A heater or other integrated device in **Schnell** keeps it: it runs at full power and is throttled stage by stage at a peak.
 - Best set at the start of a month: a higher peak earlier in the month is not known
@@ -613,13 +612,6 @@ or tests. Each action asks for confirmation:
 - **Peak des Monats zurücksetzen**: the quarter hours so far no longer count
   for the peak, the limit starts again from the configured value. The
   statistics keep the real peak, the grid operator bills that one.
-- **Einspeisung neu berechnen**: recalculates the feed-in of the chosen days
-  (up to yesterday) per quarter hour from PV, battery, grid import and home
-  consumption, at most what PV and battery delivered, e.g. after a wrong export
-  sensor. Import, consumption, PV, battery and the EEG meter stay unchanged;
-  quarter hours without stored home consumption are left as they are.
-  **Prüfen** shows old and new feed-in and revenue; needs the admin password
-  and cannot be undone, download a backup first.
 - **Lücken berechnen**: after a restart evcc writes the energy of the downtime
   into one quarter hour and leaves a hole before it. This spreads that energy
   over the missing quarter hours (gaps up to 7 days) in the shape of the day
