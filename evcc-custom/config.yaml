@@ -31,8 +31,6 @@ arch:
 map:
   - type: app_config
     read_only: False
-  - type: homeassistant_config
-    read_only: False
 
 ports:
   4712/tcp: 4712

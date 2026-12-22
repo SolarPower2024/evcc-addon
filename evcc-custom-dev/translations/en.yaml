@@ -2,13 +2,13 @@ configuration:
   config_file:
     name: "Location of evcc.yaml (config_file)"
     description: >
-      (OPTIONAL) The location of evcc.yaml, either /homeassistant/*, /config/* or /data/*.
-      /homeassistant/* maps to /config/*, /config/* maps to /addon_configs/<slug>_evcc_custom/*
+      (OPTIONAL) The location of evcc.yaml, either /config/* or /data/*.
+      /config/* maps to /addon_configs/<slug>_evcc_custom/*
       and /data/* maps to /mnt/data/supervisor/addons/data/<slug>_evcc_custom/* in Home Assistant OS.
   sqlite_file:
     name: "Location of evcc.db (sqlite_file)"
     description: >
-      The location of evcc.db, either /homeassistant/*, /config/* or /data/*.
+      The location of evcc.db, either /config/* or /data/*.
       Keep this separate from the official evcc addon's database so the two do not share state.
   OPTIMIZER_URI:
     name: "Optimizer API Endpoint (OPTIMIZER_URI)"
