@@ -25,11 +25,12 @@ Both addons use the host network, so nothing else needs to be connected. Port
 image tag in `Dockerfile` its build. Both are bumped together when evcc custom
 moves to an evcc version that expects a newer optimizer.
 
-Current pin: build of 2026-12-01, the newest published image of the official
-optimizer. It also accepts optional charge power limits per circuit and a
-per-step charge cap for a battery. It understands `c_active` (a vehicle already charging at the start
-of the plan), which evcc 0.316 sends, and solves faster with a hybrid solver
-and warm starts between its stages.
+Current pin: build of 2026-12-23, the newest published image of the official
+optimizer. It respects the grid charge power of a battery (`c_max_imp`), which
+evcc 0.321.1 sends, and also accepts optional charge power limits per circuit, a
+per-step charge cap and efficiencies per battery. It understands `c_active` (a
+vehicle already charging at the start of the plan), and solves faster with a
+hybrid solver and warm starts between its stages.
 
 ## Resources
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.23
+
+Official optimizer image, build of 2026-12-23:
+
+- The plan now respects the grid charge power of a battery, separate from its maximum charge power. evcc custom already sends it since 0.321.1-lm1; until now the optimizer ignored it.
+- New optional inputs: charging and discharging efficiency per battery, and grid charging that is only on or off. evcc custom does not send them yet.
+- Fixes: import and export limits are applied in the right direction, a usable plan is kept when a later stage fails, and a plan wrongly reported as impossible is checked a second time.
+- Results on our test plans are identical to the previous build.
+- Nothing to do for you.
+
 ## 2026.12.1
 
 Official optimizer image, build of 2026-12-01:
