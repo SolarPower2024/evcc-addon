@@ -139,6 +139,7 @@ else:
     def no_eval_gap(monkeypatch: pytest.MonkeyPatch) -> None:
         """Evaluate right away: the tests move the frozen clock themselves."""
         monkeypatch.setattr(controller_module, "MIN_EVAL_GAP_S", 0)
+        monkeypatch.setattr(controller_module, "SETTLE_S", 0)
 
     @pytest.fixture
     def fronius(hass: HomeAssistant) -> FakeFronius:

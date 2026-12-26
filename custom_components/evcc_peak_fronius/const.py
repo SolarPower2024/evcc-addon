@@ -72,6 +72,7 @@ KEY_WINDOW_MEAN = "window_mean"
 # Control.
 EVAL_INTERVAL_S = 5  # periodic evaluation besides the state events
 MIN_EVAL_GAP_S = 2.0  # at most one evaluation per 2 s
+SETTLE_S = 0.25  # measurements collected this long before they are evaluated
 WRITE_TOLERANCE_W = 50  # smaller changes are not written
 LOWER_INTERVAL_S = 10  # a lower discharge limit at most every 10 s
 MIN_WRITE_GAP_S = 2  # at most one write to the inverter per 2 s

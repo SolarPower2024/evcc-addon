@@ -797,3 +797,36 @@ async def test_small_raises_are_bundled(
     assert writes == [(DISCHARGE, 1550), (DISCHARGE, 1600)]
     await tick(hass, freezer, 15)
     assert fronius.take() == []
+
+
+async def test_measurements_are_collected_before_evaluating(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Battery and grid power arrive one after the other: one evaluation, with
+    both new values.
+    """
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    fronius.measure(3000, 500, 15)
+    await tick(hass, freezer)
+    fronius.take()
+
+    monkeypatch.setattr(controller_module, "SETTLE_S", 0.25)
+    controller = mock_config_entry.runtime_data
+    freezer.tick(timedelta(seconds=3))
+    # the battery takes over 1000 W: with the old grid value this looks like a peak
+    hass.states.async_set("sensor.battery_power", "1500")
+    await asyncio.sleep(0)
+    assert fronius.take() == []
+    hass.states.async_set("sensor.meter_power", "2000", force_update=True)
+    for _ in range(3):
+        freezer.tick(timedelta(seconds=0.3))  # the frozen clock also ends the wait
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert controller.discharge_target == 1500
+    assert fronius.take() == []

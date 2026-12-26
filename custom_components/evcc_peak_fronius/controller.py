@@ -59,6 +59,7 @@ from .const import (
     RAISE_RESERVE_W,
     RECONNECT_S,
     REQUEST_NORMAL,
+    SETTLE_S,
     STORAGE_VERSION,
     WRITE_TOLERANCE_W,
 )
@@ -364,11 +365,15 @@ class PeakController:
 
     async def _run(self) -> None:
         while True:
-            self._pending = False
+            # grid and battery power arrive one after the other: collect them
+            wait = SETTLE_S
             if self._last_eval is not None:
-                wait = MIN_EVAL_GAP_S - (dt_util.utcnow() - self._last_eval).total_seconds()
-                if wait > 0:
-                    await asyncio.sleep(wait)
+                since = (dt_util.utcnow() - self._last_eval).total_seconds()
+                wait = max(wait, MIN_EVAL_GAP_S - since)
+            if wait > 0:
+                await asyncio.sleep(wait)
+            # changes up to here are part of this evaluation
+            self._pending = False
             self._last_eval = dt_util.utcnow()
             try:
                 await self.async_evaluate()

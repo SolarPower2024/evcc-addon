@@ -32,6 +32,8 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
   Ein Anzeigewert weniger als 10 W neben dem Maximum gilt als das Maximum.
   Ein fehlgeschlagener Schreibvorgang wird nach 4, 8, 16 … s (höchstens 5 min)
   wiederholt.
+- Neue Messwerte werden 250 ms gesammelt und dann gemeinsam ausgewertet
+  (Netz- und Batterieleistung treffen nacheinander ein).
 - **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar; `nan`/`inf`
   zählen als nicht verfügbar):
   Entladegrenze auf Maximum.
