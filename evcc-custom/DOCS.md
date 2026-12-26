@@ -70,7 +70,8 @@ Under **Batterie-Netzladen** you choose how the battery charges from the grid:
 - **Dynamic** (with a charge power entity, e.g. `input_number.battery_charge_power`):
   evcc writes the permitted charge power in W every cycle, the smaller of the
   expected charge power and the room below the peak limit (when peak shaving is
-  on). Below 500 W it does not charge and writes 0. Your Home Assistant
+  on). Below 500 W it does not charge and writes 0; the dialog says so when the
+  grid charge power itself is set below 500 W. Your Home Assistant
   automation sets the battery's charge power from it. The value is fitted to the
   entity's min, max and step, rounded down so the limits hold.
 
@@ -248,7 +249,9 @@ The energy drawn comes from, in this order:
 
 The dialog shows which one is in use. A counter that fails or stops updating is
 replaced by the grid power until the quarter hour ends, with a warning in the
-log. Grid charging still pauses on the momentary demand above the limit.
+log. The same goes for the power of the main circuit's meter: when it stands still
+for 2 minutes while the battery moves by more than 500 W, the grid meter is used.
+Grid charging still pauses on the momentary demand above the limit.
 
 **15-min-Messung** (Peak Shaving dialog, Marstek and BYD; default **evcc**):
 who computes this window for the battery. With **evcc** it works as described
@@ -601,20 +604,15 @@ their template.
 ## 17. Debug
 
 Konfiguration → System → **Debug**, for corrections after wrong measurements
-or tests. Each action asks for confirmation:
+or tests. The action asks for confirmation:
 
 - **Peak des Monats zurücksetzen**: the quarter hours so far no longer count
   for the peak, the limit starts again from the configured value. The
   statistics keep the real peak, the grid operator bills that one.
-- **Lücken berechnen**: after a restart evcc writes the energy of the downtime
-  into one quarter hour and leaves a hole before it. This spreads that energy
-  over the missing quarter hours (gaps up to 7 days) in the shape of the day
-  before; the home consumption is worked out from the balance. **Prüfen** lists
-  each gap with start, length and energy; **Berechnen** writes, range up to 366
-  days, same protection as above. The switch **Nach Neustart automatisch**
-  (default on) does this by itself once after every start for the last 7 days.
-  Filled quarter hours do not count for the load profile, the battery
-  identification and the monthly peak.
+
+After a restart evcc writes the energy of the downtime into one quarter hour.
+evcc spreads it over the missing quarter hours by itself after every start, for
+the last 7 days, in the shape of the day before. There is nothing to set.
 
 ## 18. Absences and trips (Abwesenheiten und Fahrten)
 

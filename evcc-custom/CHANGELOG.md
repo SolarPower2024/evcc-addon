@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.321.1-lm3
+
+Nothing to set up after the update.
+
+- **Peak shaving, main circuit meter:** when its power stands still for 2 minutes
+  while the battery moves by more than 500 W, peak shaving uses the grid meter
+  until it recovers, with a warning in the log.
+- **Peak shaving, soc threshold:** when its entity cannot be read or written, the
+  limit still reaches the battery control. The error stays visible.
+- **Grid charging:** the dialog says when the grid charge power is below 500 W.
+  With a charge power entity the battery never charges then.
+- **Gaps after a restart** are always filled automatically. *Lücken berechnen* in
+  the Debug dialog is gone.
+
 ## 0.321.1-lm2
 
 - **Before the update: database folder.** The addon no longer sees the Home
