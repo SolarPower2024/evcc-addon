@@ -95,7 +95,8 @@ Home Assistant battery triggers its `modeCharge` script as usual. The battery's
 own `maxsoc` still applies on top as a hard ceiling.
 
 While the battery should charge but does not, the card shows the reason, e.g.
-"Pausiert: zu wenig Leistung frei".
+"Pausiert: zu wenig Leistung frei". Charging also pauses when the battery reports
+no soc for 5 minutes.
 
 On the energy page the battery's charging from the grid (any kind) shows as its own
 orange part of the grid import, in the overview, the grid card, **Verwendung** and
@@ -190,26 +191,27 @@ grid charge power.
 Omnibattery's own peak shaving (Spitzenlastkappung) regulates every second on
 its own meter, e.g. `switch.marstek_venus_system_spitzenlastkappung`,
 `number.marstek_venus_system_spitzenlastkappung_limit` and
-`number.marstek_venus_system_spitzenlastkappung_soc_schwelle`. Below
-**Netzladen (nur Marstek)** enter the **Anforderung** (select with `normal`,
-`grid_charge`, `hold`, e.g. `select.omnibattery_evcc_request`) and the
-**Netzladeleistung** (e.g. `number.omnibattery_evcc_grid_charge_power`, used
-instead of the charge power entity under Batterie-Netzladen). This needs the
-Marstek-Steuerung 2.0.1 or later.
+`number.marstek_venus_system_spitzenlastkappung_soc_schwelle`.
 
-| Situation | What evcc writes |
-| --- | --- |
-| grid charging | the charge power, then `grid_charge` |
-| evcc holds the battery | `hold`, charge power 0 |
-| otherwise | `normal`, charge power 0; the battery regulates itself |
+Grid charging and holding run through the Home Assistant scripts of the evcc
+battery modes, as with BYD. Each script sets the request of the
+Marstek-Steuerung (2.0.1 or later), `select.omnibattery_evcc_request`. The
+charge power entity below **Batterie → Netzladen** is
+`number.omnibattery_evcc_grid_charge_power`.
+
+| Battery mode | Script sets the request to | evcc writes |
+| --- | --- | --- |
+| grid charging | `grid_charge` | the charge power, before the script runs |
+| hold | `hold` | charge power 0 |
+| normal | `normal` | charge power 0; the battery regulates itself |
 
 The limit is the sign of life: evcc writes it at least once per quarter hour,
 also with peak shaving off; without it the Marstek-Steuerung treats every
-request as `normal`. A changed battery type or entity and stopping evcc set
-`normal` and 0 first. A missing entity is logged once.
+request as `normal`. A changed charge power entity and stopping evcc set the
+charge power to 0 first.
 
-The SOC threshold is at least 20 %. There is no hysteresis for Marstek. Home
-Assistant scripts for the evcc battery modes must not switch this battery. On the battery page the soc selects of
+The SOC threshold is at least 20 %. There is no hysteresis for Marstek. The
+scripts must not use the manual mode of the battery. On the battery page the soc selects of
 soc grid charging offer 15 % down to 11 % in 1 % steps for this type (a Marstek
 stops at 11 %); the reserve starts at 20 %.
 
@@ -297,11 +299,6 @@ has a peak above your limit, shaving below it saves nothing: the battery's limit
 is that peak (rounded down to 100 W), and a new month starts at your limit again.
 The Hausbatterie page shows the raised limit and your own one.
 
-### Capacity tariff (Leistungstarif)
-
-The Leistungstarif entry is removed until evcc offers its own view. evcc keeps
-recording each month's peak and keeps values entered earlier.
-
 ### Grid import limit for loads (Netzbezugsspitze)
 
 Konfiguration → **Externe Begrenzung** → **Statische Limits**, opened from the value
@@ -313,7 +310,7 @@ main circuit's meter if it has an energy counter, else from the grid meter.
 - This is evcc's own function. Within a quarter hour the loads are held to what is left of
   its budget.
 - It is also peak shaving's limit. The battery keeps covering peaks in **Schnell**.
-- **Schnell** on a vehicle charging point lifts it for the whole home, also without a car. A heater or other integrated device in **Schnell** keeps it: it runs at full power and is throttled stage by stage at a peak.
+- **Schnell** on a vehicle charging point lifts it for the whole home, also without a car; the charging point says so and names the limit. A heater or other integrated device in **Schnell** keeps it: it runs at full power and is throttled stage by stage at a peak.
 - Best set at the start of a month: a higher peak earlier in the month is not known
   when the main circuit's counter started recording later.
 
@@ -481,19 +478,16 @@ Assistant to 100 %, so the battery only covers peaks. Off by default.
 For a heater with one switch per stage, e.g. a 3 x 3 kW heating rod switched
 per phase: add a heater (Ladepunkt oder Heizung hinzufügen → Heizung) with the
 device **Home Assistant Heizstab in Stufen**. Enter the switches of stage 1 to
-3, the power per stage and, recommended, a power sensor with the total power
-(e.g. a Home Assistant helper "combine the state of several sensors", type
-sum). Set the loadpoint to 3 phases when there is one stage per phase.
+3 and the power per stage (at least 500 W). To measure the heater, assign a
+meter to the loadpoint. Set the loadpoint to 3 phases when there is one stage per phase.
 
 evcc switches on as many whole stages as fit into the released power, never
 rounding up a partial stage. Load management steps it down stage by stage
 (9 → 6 → 3 kW) instead of switching it off, and a load with a higher priority
-takes the power stage by stage. Switching down is immediate, highest stage
-first; a higher stage waits until the last change is the set delay old
-(advanced field of the device, default 1 minute). With a power sensor, a draw up to the standby
-power (default 15 W) shows **bereit** instead of **heizt**, e.g. while the
-heater's own thermostat has cut out; the loadpoint stays on. Without a power
-sensor the power is an assumption (stages switched on × power per stage).
+takes the power stage by stage. At circuit limits switching down is immediate,
+in solar mode it waits for the loadpoint's disable delay. A higher stage follows
+1 minute after the last change at the earliest. Without a meter the power is an
+assumption (stages switched on × power per stage).
 Control and load management use it; the home consumption, energy flow, energy
 history and sessions only count measured power, so the heater's real draw
 shows in the home consumption, also while its thermostat has cut out. The
@@ -621,9 +615,6 @@ or tests. Each action asks for confirmation:
   (default on) does this by itself once after every start for the last 7 days.
   Filled quarter hours do not count for the load profile, the battery
   identification and the monthly peak.
-- **Ereignisliste leeren**: clears the events in Mehr → Peak Shaving.
-- **Abwurfsperren aufheben**: loads held off by the shed guard may start at
-  once.
 
 ## 18. Absences and trips (Abwesenheiten und Fahrten)
 

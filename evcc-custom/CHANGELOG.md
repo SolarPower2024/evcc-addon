@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.321.1-lm2
+
+- **Before the update: database folder.** The addon no longer sees the Home
+  Assistant folder. Check under *Configuration* that `sqlite_file` and
+  `config_file` start with `/data` or `/config`. With `/homeassistant`, evcc
+  would start with an empty database: move the files first.
+- **Before the update, Marstek only:** the fields *Anforderung* and
+  *Netzladeleistung* below Peak Shaving are gone. Let the three Home Assistant
+  scripts of the battery modes set the request (`select.omnibattery_evcc_request`:
+  `normal`, `hold`, `grid_charge`) and enter
+  `number.omnibattery_evcc_grid_charge_power` as charge power entity below
+  Batterie → Netzladen. Otherwise the battery neither holds nor charges from the grid.
+- **evcc's changes up to 26 December:** the charging efficiency is learned per
+  vehicle, the charging plan starts with a small margin, and failed battery
+  commands are repeated. When a tariff cannot be read, the last prices stay in
+  use as long as they reach. With overlapping tariff zones the last one entered
+  counts. Curtailment only works with devices set up for it, no longer through
+  the solar meters.
+- **Heater in stages** now runs on evcc's own multi-stage heater, without
+  setting it up again. A higher stage follows 1 minute after the last change at
+  the earliest. The power and temperature sensor, standby power and own delay
+  are gone; if you measure the heater, assign a meter to the loadpoint. A stage
+  needs at least 500 W, and each switch may be used only once.
+- **Grid charging** pauses when the battery reports no soc for 5 minutes. A
+  battery that has to wait shows as waiting, not as charging.
+- **Schnell:** the loadpoint says when it lifts the peak limit.
+- **Optimizer:** soc-based grid charging also works with several charging goals.
+- **Switch devices** in circuits without a meter no longer switch back and forth.
+- **Energy page:** all EEG import is blue in the overview, also the part into the
+  battery, and the EEG share survives an outage. The daily values are worked out
+  once in the background after the first start.
+- **Removed:** the capacity tariff costs (the monthly peaks stay), and in Debug
+  "Ereignisliste leeren" and "Abwurfsperren aufheben".
+
 ## 0.321.1-lm1
 
 - **To do once: grid charge power.** "Erwartete Netzladeleistung" below
