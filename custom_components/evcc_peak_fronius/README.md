@@ -36,7 +36,10 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
   (Netz- und Batterieleistung treffen nacheinander ein).
 - **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar; `nan`/`inf`
   zählen als nicht verfügbar):
-  Entladegrenze auf Maximum.
+  Entladegrenze auf Maximum. **Ausnahme Anforderung Entladesperre** (Halten):
+  dann wird nichts geändert, die Batterie bleibt wie zuletzt gesetzt, bis wieder
+  gemessen wird (nur Netzladen wird beendet, `Block Discharging`). Fehlt dabei
+  das Lebenszeichen von evcc, wird trotzdem freigegeben.
 - **15-min-Fenster selbst rechnen** (Schalter, Standard aus): die Integration
   summiert den Bezug je Viertelstunde (:00/:15/:30/:45, Einspeisung zählt 0) und
   regelt gegen das restliche Budget statt gegen das Limit:
@@ -126,7 +129,8 @@ Oberfläche übersetzt); die Integration erkennt beide Benennungen.
 Bei jedem Wechsel auf `Charge from Grid` schaltet fronius_modbus über die Web-API
 die Ladequellen und baut Modbus neu auf; bis zu 30 s wiederholen seine Sensoren
 die letzten Werte. Die Integration behandelt diese 30 s als Messausfall: wird in
-dieser Zeit gekappt, ist die Batterie frei. Netzladen erreicht laut fronius_modbus
+dieser Zeit gekappt, ist die Batterie frei (bei Entladesperre bleibt sie, wie sie
+ist). Netzladen erreicht laut fronius_modbus
 nur etwa die Hälfte der eingestellten Leistung (Grenze der Hardware).
 
 Grenzen: Fronius kennt keinen Rückfall-Timer für die Batteriewerte. Stirbt Home

@@ -52,6 +52,7 @@ from .const import (
     MIN_WRITE_GAP_S,
     MODE_ATTEMPTS_BEFORE_RESET,
     MODE_AUTO,
+    MODE_BLOCK_DISCHARGE,
     MODE_DISCHARGE_LIMIT,
     MODE_GRID_CHARGE,
     MODE_KEYS,
@@ -443,7 +444,11 @@ class PeakController:
             if target.status == STATUS_NO_EVCC:
                 _LOGGER.warning("No limit from evcc in time: peak shaving stops")
             elif target.status == STATUS_METER_OUTAGE:
-                _LOGGER.warning("Grid power %s missing or stale: discharge free", self.grid_entity)
+                _LOGGER.warning(
+                    "Grid power %s missing or stale: %s",
+                    self.grid_entity,
+                    "held as it is" if target.keep else "discharge free",
+                )
         self.status = target.status
         self.discharge_target = target.discharge
         try:
@@ -452,6 +457,9 @@ class PeakController:
             self._notify()
 
     async def _apply(self, target: Target, now: datetime) -> None:
+        if target.keep:
+            await self._keep_held(now)
+            return
         if target.mode is None:
             self._end_conflict()
             await self._set_owned(target.owned)
@@ -490,6 +498,12 @@ class PeakController:
             entity, value, now, raise_immediately=raise_immediately, force=force
         ):
             self._force_write = False
+
+    async def _keep_held(self, now: datetime) -> None:
+        """Change nothing, but never keep charging from the grid during a hold."""
+        mode_state = self.hass.states.get(self.mode_entity)
+        if self.owned and _usable(mode_state) and _mode_name(mode_state) == MODE_GRID_CHARGE:
+            await self._change_mode(MODE_BLOCK_DISCHARGE, now)
 
     async def _free_before_release(self, mode: str, now: datetime) -> bool:
         """Free the running limit before writing Auto; report whether it wrote.

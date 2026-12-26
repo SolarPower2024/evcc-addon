@@ -888,3 +888,57 @@ async def test_changing_requests_are_no_conflict(
         await tick(hass, freezer, 11)
         await evcc(hass, request="normal")
     assert conflict(hass, mock_config_entry) is None
+
+
+async def test_meter_outage_during_hold_stays_held(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """No measurement while holding: nothing is written; without evcc it is
+    still released.
+    """
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000, request="hold")
+    fronius.measure(3000, 0, 80)
+    await tick(hass, freezer)
+    fronius.take()
+    hass.states.async_set("sensor.meter_power", STATE_UNAVAILABLE)
+    await tick(hass, freezer, 40)
+    assert fronius.take() == []
+    assert float(hass.states.get(DISCHARGE).state) == 1000
+    assert status(hass) == "meter_outage"
+    # not holding any more: free as before
+    await evcc(hass, request="normal")
+    assert fronius.take() == [(DISCHARGE, 10000)]
+
+    await tick(hass, freezer)
+    await evcc(hass, request="hold")
+    freezer.move_to("2026-10-25 12:17:01+00:00")
+    await tick(hass, freezer)
+    assert fronius.take() == [("mode", "Auto")]
+
+
+async def test_hold_after_grid_charge_without_measurement_stops_charging(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The measurements are frozen after a switch to grid charging: a hold then
+    must not leave the battery charging.
+    """
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000, grid_charge=2000, request="grid_charge")
+    await tick(hass, freezer, 5)
+    fronius.take()
+    await tick(hass, freezer)  # the write gap after the grid charge power
+    await evcc(hass, request="hold")
+    assert fronius.take() == [("mode", "Block Discharging")]
+    await tick(hass, freezer, 5)
+    assert fronius.take() == []
+    await tick(hass, freezer, 25)  # measured again
+    fronius.measure(3000, 0, 15)
+    await tick(hass, freezer, 3)
+    assert ("mode", "Discharge Limit") in fronius.take()

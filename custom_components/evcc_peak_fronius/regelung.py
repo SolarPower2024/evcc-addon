@@ -120,6 +120,7 @@ class Target:
     is only set with ``MODE_DISCHARGE_LIMIT`` (``DISCHARGE_MAX`` for the
     entity's maximum), ``grid_charge`` only with ``MODE_GRID_CHARGE``.
     ``owned`` tells whether the integration holds the mode afterwards.
+    ``keep``: a hold without a measurement, everything stays as it is.
     """
 
     mode: str | None
@@ -128,6 +129,7 @@ class Target:
     below: bool
     discharge: float | None = None
     grid_charge: float | None = None
+    keep: bool = False
 
 
 def _release(owned: bool, status: str, below: bool) -> Target:
@@ -159,7 +161,7 @@ def decide(inputs: Inputs, *, owned: bool, below: bool) -> Target:
             # with peak shaving a held battery still covers peaks, whatever the
             # soc: what evcc wants from a hold (it switches to normal for a peak,
             # the integration does it within seconds)
-            return _shave(inputs, STATUS_HOLD, below)
+            return _shave(inputs, STATUS_HOLD, below, owned)
         return Target(mode=MODE_BLOCK_DISCHARGE, status=STATUS_HOLD, owned=True, below=below)
 
     if not inputs.enabled:
@@ -175,10 +177,10 @@ def decide(inputs: Inputs, *, owned: bool, below: bool) -> Target:
     if not below:
         return _free(STATUS_FREE, False)
 
-    return _shave(inputs, STATUS_SHAVING, below)
+    return _shave(inputs, STATUS_SHAVING, below, owned)
 
 
-def _shave(inputs: Inputs, status: str, below: bool) -> Target:
+def _shave(inputs: Inputs, status: str, below: bool, owned: bool) -> Target:
     """Discharge only what exceeds the limit."""
     if (
         inputs.grid is None
@@ -186,6 +188,11 @@ def _shave(inputs: Inputs, status: str, below: bool) -> Target:
         or inputs.grid_updated is None
         or (inputs.now - inputs.grid_updated > timedelta(seconds=METER_STALE_S))
     ):
+        if status == STATUS_HOLD:
+            # a held battery stays held: nothing is changed until measured again
+            return Target(
+                mode=None, status=STATUS_METER_OUTAGE, owned=owned, below=below, keep=True
+            )
         # Without a measurement the battery may cover everything: an outage
         # must not cause a peak.
         return _free(STATUS_METER_OUTAGE, below)

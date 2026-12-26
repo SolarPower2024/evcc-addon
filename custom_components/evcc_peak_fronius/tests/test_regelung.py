@@ -174,8 +174,6 @@ def test_hold_request_with_peak_shaving_covers_peaks() -> None:
         inputs(request=REQUEST_HOLD, soc=80.0, grid=1000.0, battery=0.0), owned=True, below=False
     )
     assert t.discharge == 0
-    t = decide(inputs(request=REQUEST_HOLD, grid=None), owned=True, below=False)
-    assert (t.discharge, t.status) == (DISCHARGE_MAX, STATUS_METER_OUTAGE)
 
 
 def write(current: float | None, target: float, **kw: object) -> bool:
@@ -251,3 +249,26 @@ def test_should_write_odd_maximum_is_reached(shown: float) -> None:
     """A maximum off the 10 W step shows rounded: not written again and again."""
     assert not write(shown, 11055.0, maximum=11055.0)
     assert write(11040.0, 11055.0, maximum=11055.0)
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [{"grid": None}, {"battery": None}, {"grid_updated": NOW - timedelta(seconds=31)}],
+)
+def test_meter_outage_during_hold_keeps_everything(kw: dict[str, object]) -> None:
+    t = decide(inputs(request=REQUEST_HOLD, **kw), owned=True, below=False)
+    assert (t.mode, t.discharge, t.status, t.owned, t.keep) == (
+        None,
+        None,
+        STATUS_METER_OUTAGE,
+        True,
+        True,
+    )
+    assert not decide(inputs(request=REQUEST_HOLD, **kw), owned=False, below=False).owned
+
+
+def test_meter_outage_during_hold_without_evcc_still_releases() -> None:
+    t = decide(
+        inputs(request=REQUEST_HOLD, grid=None, limit_written_at=None), owned=True, below=False
+    )
+    assert (t.mode, t.status, t.keep) == (MODE_AUTO, STATUS_NO_EVCC, False)
