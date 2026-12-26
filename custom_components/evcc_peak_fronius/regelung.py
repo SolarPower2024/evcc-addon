@@ -234,6 +234,9 @@ def should_write(
         return True
     if target == current:
         return False
+    if target == maximum and abs(target - current) < POWER_STEP_W:
+        # a maximum off the power step is shown rounded: that is the maximum
+        return False
     if raise_immediately and target > current:
         # a higher discharge limit covers a peak: always, at once
         return True

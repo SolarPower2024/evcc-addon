@@ -244,3 +244,10 @@ def test_threshold_100_holds_the_battery() -> None:
     # the hold of the optimizer: threshold 100 %, only peaks are covered
     t = decide(inputs(threshold=100.0, soc=99.0, grid=1500.0, battery=0.0), owned=True, below=False)
     assert (t.status, t.discharge) == (STATUS_SHAVING, 0)
+
+
+@pytest.mark.parametrize("shown", [11050.0, 11060.0])
+def test_should_write_odd_maximum_is_reached(shown: float) -> None:
+    """A maximum off the 10 W step shows rounded: not written again and again."""
+    assert not write(shown, 11055.0, maximum=11055.0)
+    assert write(11040.0, 11055.0, maximum=11055.0)

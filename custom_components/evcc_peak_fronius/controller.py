@@ -55,6 +55,7 @@ from .const import (
     MODE_KEYS,
     MODE_NAMES,
     MODE_RETRY_S,
+    POWER_STEP_W,
     RECONNECT_S,
     REQUEST_NORMAL,
     STORAGE_VERSION,
@@ -249,7 +250,8 @@ class PeakController:
             state = self.hass.states.get(self.discharge_entity)
             if _usable(state):
                 maximum = float(state.attributes.get("max", 100000))
-                if _float(state) != maximum:
+                current = _float(state)
+                if current is None or abs(maximum - current) >= POWER_STEP_W:
                     await self._call_number(self.discharge_entity, maximum)
         elif mode == MODE_GRID_CHARGE:
             state = self.hass.states.get(self.grid_charge_entity)

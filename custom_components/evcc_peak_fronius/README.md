@@ -27,6 +27,7 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
 - Eine höhere Entladegrenze wird sofort geschrieben, eine niedrigere höchstens
   alle 10 s und erst ab 50 W Unterschied; insgesamt höchstens ein Schreibvorgang
   je 2 s. Nach einem eigenen Moduswechsel wird die Grenze einmal neu geschrieben.
+  Ein Anzeigewert weniger als 10 W neben dem Maximum gilt als das Maximum.
   Ein fehlgeschlagener Schreibvorgang wird nach 4, 8, 16 … s (höchstens 5 min)
   wiederholt.
 - **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar; `nan`/`inf`

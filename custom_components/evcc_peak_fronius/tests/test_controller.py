@@ -739,3 +739,31 @@ async def test_non_finite_measurement_is_an_outage(
     await tick(hass, freezer, 11)
     assert fronius.take() == [(DISCHARGE, 10000)]
     assert status(hass) == "meter_outage"
+
+
+async def test_odd_maximum_is_not_written_again_and_again(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The entity rounds to 10 W: the free limit and the release still settle."""
+
+    async def rounding(call: Any) -> None:
+        fronius.calls.append((DISCHARGE, call.data["value"]))
+        fronius.set_number(DISCHARGE, call.data["value"] // 10 * 10, 11059)
+
+    await setup(hass, mock_config_entry, freezer)
+    fronius.numbers_follow_mode = False
+    fronius.set_number(DISCHARGE, 5000, 11059)
+    hass.services.async_register("input_number", "set_value", rounding)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    await tick(hass, freezer)
+    await tick(hass, freezer)
+    fronius.take()
+    for _ in range(5):
+        await tick(hass, freezer)
+    assert fronius.take() == []
+    await evcc(hass, on=False)
+    await tick(hass, freezer)
+    assert fronius.take() == [("mode", "Auto")]
