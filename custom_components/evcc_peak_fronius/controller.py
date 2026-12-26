@@ -56,9 +56,11 @@ from .const import (
     MODE_NAMES,
     MODE_RETRY_S,
     POWER_STEP_W,
+    RAISE_RESERVE_W,
     RECONNECT_S,
     REQUEST_NORMAL,
     STORAGE_VERSION,
+    WRITE_TOLERANCE_W,
 )
 from .fenster import Window
 from .regelung import (
@@ -556,6 +558,10 @@ class PeakController:
             return False
         if not self._write_allowed(now) or self._backing_off(entity, now):
             return False
+        if raise_immediately and current is not None and 0 < value - current < WRITE_TOLERANCE_W:
+            # a small raise: at once, with a reserve on top, so that the next
+            # small ones are already covered
+            value = min(value + RAISE_RESERVE_W, maximum)
         lowering = raise_immediately and current is not None and value < current
         if await self._guarded(entity, self._call_number(entity, value), now) and lowering:
             # a lowering that failed did not lower: the next try is not held back

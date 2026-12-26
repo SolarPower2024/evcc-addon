@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
+from custom_components.evcc_peak_fronius import controller as controller_module
 from custom_components.evcc_peak_fronius.const import DOMAIN
 
 from .conftest import DISCHARGE, GRID_CHARGE, MODE, MODE_KEY_OPTIONS, FakeFronius
@@ -395,7 +396,7 @@ async def test_raise_below_tolerance_is_written(
     fronius.take()
     fronius.measure(2020, 3560, 15)  # 3580: +20 above 3560 shown
     await tick(hass, freezer)
-    assert fronius.take() == [(DISCHARGE, 3580)]
+    assert fronius.take() == [(DISCHARGE, 3620)]  # 3580 plus the reserve of 40
 
 
 async def test_limit_zero_by_hand_releases(
@@ -601,10 +602,13 @@ async def test_own_window(
     mock_config_entry: MockConfigEntry,
     fronius: FakeFronius,
     freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """With the window switch on, the integration shaves against the rest budget
     of the quarter hour instead of evcc's limit; off by default.
     """
+    # exact values: without the reserve on small raises, the window's limit creeps
+    monkeypatch.setattr(controller_module, "RAISE_RESERVE_W", 0)
     await setup(hass, mock_config_entry, freezer)
     window = f"switch.{PREFIX}_window"
     assert hass.states.get(window).state == "off"
@@ -767,3 +771,29 @@ async def test_odd_maximum_is_not_written_again_and_again(
     await evcc(hass, on=False)
     await tick(hass, freezer)
     assert fronius.take() == [("mode", "Auto")]
+
+
+async def test_small_raises_are_bundled(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A creeping rise writes once with a reserve; the limit never lags behind
+    what is needed, and the reserve alone is not taken back.
+    """
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    fronius.measure(3500, 0, 15)
+    await tick(hass, freezer)
+    assert fronius.take()[-1] == (DISCHARGE, 1500)
+
+    writes = []
+    for needed in (1510, 1520, 1530, 1540, 1550, 1560):
+        fronius.measure(2000 + needed, 0, 15)
+        await tick(hass, freezer)
+        writes += fronius.take()
+        assert float(hass.states.get(DISCHARGE).state) >= needed
+    assert writes == [(DISCHARGE, 1550), (DISCHARGE, 1600)]
+    await tick(hass, freezer, 15)
+    assert fronius.take() == []

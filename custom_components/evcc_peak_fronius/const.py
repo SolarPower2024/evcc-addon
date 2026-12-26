@@ -88,5 +88,8 @@ HEARTBEAT_GRACE_S = 120  # evcc has 2 min of each quarter to write the limit
 LIMIT_LATE_S = 60
 QUARTER_S = 15 * 60
 POWER_STEP_W = 10  # fronius_modbus takes powers in multiples of 10 W
+# added to a small raise of the discharge limit; below the write tolerance, so
+# the reserve alone never leads to lowering again
+RAISE_RESERVE_W = WRITE_TOLERANCE_W - POWER_STEP_W
 
 STORAGE_VERSION = 1

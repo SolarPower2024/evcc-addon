@@ -24,7 +24,9 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
 | Peak Shaving aus | `Auto` (nur wenn die Integration den Modus hält) | – |
 
 - Unter der Schwelle bleibt sie, bis der SoC 2 % darüber liegt.
-- Eine höhere Entladegrenze wird sofort geschrieben, eine niedrigere höchstens
+- Eine höhere Entladegrenze wird sofort geschrieben (bei weniger als 50 W mehr
+  mit 40 W Reserve obendrauf, damit die nächsten kleinen Erhöhungen schon
+  abgedeckt sind), eine niedrigere höchstens
   alle 10 s und erst ab 50 W Unterschied; insgesamt höchstens ein Schreibvorgang
   je 2 s. Nach einem eigenen Moduswechsel wird die Grenze einmal neu geschrieben.
   Ein Anzeigewert weniger als 10 W neben dem Maximum gilt als das Maximum.
