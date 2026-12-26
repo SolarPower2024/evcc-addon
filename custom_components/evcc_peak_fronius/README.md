@@ -66,6 +66,11 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
 - Zeigt der Speichermodus nach dem Schreiben nicht den gewollten Wert, schreibt
   sie ihn alle 10 s neu und drückt nach 3 Versuchen „Reset Modbus API Control“
   (wenn ausgewählt).
+- Muss derselbe Modus 6-mal geschrieben werden, ohne 2 min stehen zu bleiben
+  (etwas anderes stellt ihn um, oder er wird nie angenommen), erscheint unter
+  *Reparaturen* ein Hinweis, und die Abstände wachsen (20, 40, 80 … s, höchstens
+  5 min). Ein anderer gewollter Modus wird weiter sofort geschrieben. Bleibt der
+  Modus stehen, verschwindet der Hinweis.
 - Bei jeder Freigabe steht zuerst die Entladegrenze auf Maximum (Netzladen auf 0),
   dann der Modus auf `Auto`: bleibt der Modus hängen, ist die Batterie trotzdem frei.
   Beim Stoppen wird `Auto` auch dann versucht, wenn das Freigeben der Grenze

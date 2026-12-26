@@ -98,5 +98,11 @@
       "window_allowed": { "name": "Window allowed" },
       "window_mean": { "name": "Window mean" }
     }
+  },
+  "issues": {
+    "mode_conflict": {
+      "title": "Storage control mode does not stay",
+      "description": "{entity} was set to {mode} several times without staying there. Either something else is changing the mode (automation, script, app, second integration) or fronius_modbus does not take it. Writes are now spaced further apart; this hint disappears once the mode stays."
+    }
   }
 }

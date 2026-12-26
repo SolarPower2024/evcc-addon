@@ -10,6 +10,7 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
@@ -830,3 +831,60 @@ async def test_measurements_are_collected_before_evaluating(
     await hass.async_block_till_done()
     assert controller.discharge_target == 1500
     assert fronius.take() == []
+
+
+def conflict(hass: HomeAssistant, entry: MockConfigEntry) -> Any:
+    return ir.async_get(hass).async_get_issue(DOMAIN, f"mode_conflict_{entry.entry_id}")
+
+
+@pytest.mark.parametrize("second_writer", [True, False])
+async def test_mode_conflict_backs_off_and_reports(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+    second_writer: bool,
+) -> None:
+    """Someone else keeps changing the mode, or it never shows: fewer and fewer
+    writes and a repair hint, gone once the mode stays.
+    """
+    fronius.mode_follows = second_writer
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    writes = 0
+    for second in range(0, 600, 5):
+        if second_writer:
+            fronius.set_mode("Auto")
+        else:
+            fronius.mode_follows = False  # the reset does not help either
+        await tick(hass, freezer, 5)
+        if second % 300 == 0:
+            await evcc(hass, limit=2000)
+        writes += sum(e == "mode" for e, _ in fronius.take())
+    # without backing off: one write every 10 s or more often
+    assert 6 <= writes <= 12
+    assert conflict(hass, mock_config_entry) is not None
+
+    fronius.mode_follows = True
+    for second in range(0, 600, 10):
+        await tick(hass, freezer, 10)
+        if second % 300 == 0:
+            await evcc(hass, limit=2000)
+    assert hass.states.get(MODE).state == "Discharge Limit"
+    assert conflict(hass, mock_config_entry) is None
+
+
+async def test_changing_requests_are_no_conflict(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000, grid_charge=2000)
+    for _ in range(8):
+        await tick(hass, freezer, 11)
+        await evcc(hass, request="grid_charge")
+        await tick(hass, freezer, 11)
+        await evcc(hass, request="normal")
+    assert conflict(hass, mock_config_entry) is None

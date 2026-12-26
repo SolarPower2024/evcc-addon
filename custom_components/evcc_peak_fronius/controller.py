@@ -23,6 +23,7 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -42,6 +43,7 @@ from .const import (
     CONF_MODE,
     CONF_RESET_BUTTON,
     CONF_SOC,
+    CONFLICT_AFTER_WRITES,
     DOMAIN,
     EVAL_INTERVAL_S,
     LIMIT_LATE_S,
@@ -55,6 +57,7 @@ from .const import (
     MODE_KEYS,
     MODE_NAMES,
     MODE_RETRY_S,
+    MODE_STABLE_S,
     POWER_STEP_W,
     RAISE_RESERVE_W,
     RECONNECT_S,
@@ -152,6 +155,11 @@ class PeakController:
         self._reconnect_until: datetime | None = None  # measurements frozen until then
         self._mode_attempts = 0
         self._failing: dict[str, tuple[int, datetime]] = {}  # failures, last try
+        # writes of the same mode without it staying, see _count_mode_write
+        self._conflict_mode: str | None = None
+        self._conflict_writes = 0
+        self._conflict_written: datetime | None = None
+        self._shown: tuple[str, datetime] | None = None  # mode shown as wanted, since
         self._force_write = False  # write the numbers once after an own mode change
         self._unsub_stop: CALLBACK_TYPE | None = None
         self._retry: CALLBACK_TYPE | None = None  # evaluation after the write gap
@@ -217,6 +225,7 @@ class PeakController:
             self._task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await self._task
+        self._end_conflict()
         await self.async_release()
 
     async def async_release(self) -> None:
@@ -444,6 +453,7 @@ class PeakController:
 
     async def _apply(self, target: Target, now: datetime) -> None:
         if target.mode is None:
+            self._end_conflict()
             await self._set_owned(target.owned)
             return
         mode_state = self.hass.states.get(self.mode_entity)
@@ -451,6 +461,7 @@ class PeakController:
             return
         current = _mode_name(mode_state)
         if current != target.mode:
+            self._shown = None
             if target.mode == MODE_AUTO and await self._free_before_release(current, now):
                 return
             await self._change_mode(target.mode, now)
@@ -459,6 +470,10 @@ class PeakController:
             # fronius_modbus reset the limits with the mode change; the number
             # entities may still show the old value until its next scan
             self._force_write = True
+        if self._shown is None or self._shown[0] != current:
+            self._shown = (current, now)
+        elif now - self._shown[1] >= timedelta(seconds=MODE_STABLE_S):
+            self._end_conflict()
         self._mode_attempts = 0
         self._mode_written = None
         self._mode_written_value = None
@@ -508,7 +523,7 @@ class PeakController:
             self._mode_attempts = 0
         if not self._write_allowed(now):
             return
-        if self._backing_off("mode", now):
+        if self._backing_off("mode", now) or self._conflicting(mode, now):
             return
         if self._mode_attempts >= MODE_ATTEMPTS_BEFORE_RESET and self.reset_entity:
             _LOGGER.warning(
@@ -528,7 +543,49 @@ class PeakController:
         if mode != MODE_AUTO:
             # From here on the integration may have changed the mode.
             await self._set_owned(True)
+        self._count_mode_write(mode, now)
         await self._guarded("mode", self._call_mode(mode), now)
+
+    def _conflicting(self, mode: str, now: datetime) -> bool:
+        """Report whether ``mode`` has to wait: written again and again in vain.
+
+        Another writer keeps changing it, or it never shows: 20, 40, 80 … s, at
+        most MAX_RETRY_S. A different wanted mode is written at once.
+        """
+        extra = self._conflict_writes - CONFLICT_AFTER_WRITES
+        if mode != self._conflict_mode or extra < 0 or self._conflict_written is None:
+            return False
+        wait = min(MODE_RETRY_S * 2 ** min(extra + 1, 10), MAX_RETRY_S)
+        return now - self._conflict_written < timedelta(seconds=wait)
+
+    def _count_mode_write(self, mode: str, now: datetime) -> None:
+        """Count the writes of a mode since one last stayed; report a conflict."""
+        if mode != self._conflict_mode:
+            self._conflict_mode = mode
+            self._conflict_writes = 0
+        self._conflict_writes += 1
+        self._conflict_written = now
+        if self._conflict_writes < CONFLICT_AFTER_WRITES:
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="mode_conflict",
+            translation_placeholders={"entity": self.mode_entity, "mode": mode},
+        )
+
+    def _end_conflict(self) -> None:
+        """Forget the counted writes and remove the repair hint."""
+        self._conflict_mode = None
+        self._conflict_writes = 0
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+
+    @property
+    def _issue_id(self) -> str:
+        return f"mode_conflict_{self.entry.entry_id}"
 
     async def _write_number(
         self,

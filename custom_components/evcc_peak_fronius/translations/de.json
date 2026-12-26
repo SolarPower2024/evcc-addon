@@ -116,5 +116,11 @@
         "name": "Fenster Mittelwert"
       }
     }
+  },
+  "issues": {
+    "mode_conflict": {
+      "title": "Speichermodus bleibt nicht stehen",
+      "description": "{entity} wurde mehrmals auf {mode} gesetzt, ohne dort zu bleiben. Entweder stellt etwas anderes den Modus um (Automation, Skript, App, zweite Integration) oder fronius_modbus übernimmt ihn nicht. Die Schreibabstände werden länger; der Hinweis verschwindet, sobald der Modus stehen bleibt."
+    }
   }
 }

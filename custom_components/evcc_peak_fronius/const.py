@@ -78,6 +78,9 @@ LOWER_INTERVAL_S = 10  # a lower discharge limit at most every 10 s
 MIN_WRITE_GAP_S = 2  # at most one write to the inverter per 2 s
 MODE_RETRY_S = 10  # wait this long for a written mode to show
 MODE_ATTEMPTS_BEFORE_RESET = 3
+# a mode written this often without one staying: repair hint and longer waits
+CONFLICT_AFTER_WRITES = 6
+MODE_STABLE_S = 120  # a mode shown this long has stayed
 HYSTERESIS_PCT = 2  # leave the reserve only 2 % above the threshold
 METER_STALE_S = 30  # grid power older than this counts as an outage
 # fronius_modbus writes the Web API charge sources on every switch to Charge from
