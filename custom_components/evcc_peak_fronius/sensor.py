@@ -83,6 +83,8 @@ WINDOW_SENSORS = (
 class PeakStatus(PeakEntity, SensorEntity):
     """Status with the discharge target and the writes of the day."""
 
+    _platform = "sensor"
+
     @property
     def native_value(self) -> str:
         """Return the status."""
@@ -108,6 +110,8 @@ class WindowSensor(PeakEntity, SensorEntity):
     Unknown while the quarter is not trusted (after a start, a gap or an
     outage, until the next quarter).
     """
+
+    _platform = "sensor"
 
     def __init__(self, controller: Any, description: SensorEntityDescription, value: str) -> None:
         """Bind the sensor to one value of the window."""

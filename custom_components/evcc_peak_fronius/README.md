@@ -86,6 +86,13 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
 
 ## Entitäten (evcc schreibt sie)
 
+Neue Einrichtungen bekommen die festen IDs unten (ab der Version nach 0.4.0).
+Bereits vorhandene Entitäten behalten ihre ID. Wurde unter deutschem Home
+Assistant eingerichtet, können sie aus den deutschen Namen gebildet sein
+(z. B. `…_anforderung` statt `…_request`). Die eigenen IDs stehen unter
+*Einstellungen → Geräte & Dienste → evcc Peak Fronius → Gerät*; dort in Skripten
+und in evcc genau diese verwenden.
+
 | Entität | Bedeutung |
 |---|---|
 | `switch.evcc_peak_fronius_peak_shaving` | Peak Shaving an/aus |

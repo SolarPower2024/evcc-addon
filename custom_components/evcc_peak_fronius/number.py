@@ -88,6 +88,8 @@ async def async_setup_entry(
 class PeakNumber(PeakEntity, RestoreNumber):
     """A number evcc writes."""
 
+    _platform = "number"
+
     entity_description: PeakNumberDescription
 
     async def async_added_to_hass(self) -> None:

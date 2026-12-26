@@ -10,6 +10,7 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
@@ -958,3 +959,68 @@ async def test_remove_deletes_the_stored_file(
     await hass.config_entries.async_remove(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert key not in hass_storage
+
+
+OWN_IDS = {
+    "peak_shaving": "switch",
+    "window": "switch",
+    "limit": "number",
+    "soc_threshold": "number",
+    "grid_charge_power": "number",
+    "request": "select",
+    "status": "sensor",
+    "window_import": "sensor",
+    "window_open": "sensor",
+    "window_allowed": "sensor",
+    "window_mean": "sensor",
+}
+
+
+def registered(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, str]:
+    entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    return {e.unique_id.removeprefix(f"{entry.entry_id}_"): e.entity_id for e in entities}
+
+
+async def test_new_setup_in_german_gets_english_ids(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    hass.config.language = "de"
+    await setup(hass, mock_config_entry, freezer)
+    assert registered(hass, mock_config_entry) == {
+        key: f"{platform}.{PREFIX}_{key}" for key, platform in OWN_IDS.items()
+    }
+
+
+async def test_registered_ids_are_never_changed(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Ids from an earlier setup (German names, renamed by hand) stay through an
+    update and a reload.
+    """
+    hass.config.language = "de"
+    mock_config_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    before = {}
+    for key, platform in OWN_IDS.items():
+        before[key] = registry.async_get_or_create(
+            platform,
+            DOMAIN,
+            f"{mock_config_entry.entry_id}_{key}",
+            config_entry=mock_config_entry,
+            suggested_object_id=f"{PREFIX}_deutsch_{key}",
+        ).entity_id
+    freezer.move_to(START)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert registered(hass, mock_config_entry) == before
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert registered(hass, mock_config_entry) == before
+    for entity_id in before.values():
+        assert hass.states.get(entity_id) is not None, entity_id

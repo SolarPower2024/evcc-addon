@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityDescription
 
@@ -12,9 +13,11 @@ from .controller import PeakController
 class PeakEntity(Entity):
     """Common base: device, naming, controller updates.
 
-    Home Assistant builds the entity ids from the English names, whatever its
-    language: evcc's placeholders and the docs name these ids.
+    A new setup gets the fixed English entity ids the docs name. Registered
+    entities keep their id, whatever it is (e.g. built from German names).
     """
+
+    _platform: str  # the entity's domain, set by each platform
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -26,6 +29,10 @@ class PeakEntity(Entity):
         self._attr_translation_key = description.key
         entry = controller.entry
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
+        registry = er.async_get(controller.hass)
+        if registry.async_get_entity_id(self._platform, DOMAIN, self._attr_unique_id) is None:
+            # only a suggestion for the first registration
+            self.entity_id = f"{self._platform}.{DOMAIN}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,

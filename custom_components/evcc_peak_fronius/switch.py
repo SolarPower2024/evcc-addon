@@ -30,6 +30,8 @@ async def async_setup_entry(
 class PeakSwitch(PeakEntity, SwitchEntity, RestoreEntity):
     """Peak shaving on/off."""
 
+    _platform = "switch"
+
     async def async_added_to_hass(self) -> None:
         """Restore the last state."""
         await super().async_added_to_hass()
@@ -59,6 +61,8 @@ class WindowSwitch(PeakEntity, SwitchEntity, RestoreEntity):
     quarter hour may still draw, see fenster.py; evcc then writes the plain peak
     limit (setting "15-min-Messung: HA", evcc can set this switch itself).
     """
+
+    _platform = "switch"
 
     async def async_added_to_hass(self) -> None:
         """Restore the last state."""
