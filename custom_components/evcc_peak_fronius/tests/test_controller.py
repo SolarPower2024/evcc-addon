@@ -942,3 +942,19 @@ async def test_hold_after_grid_charge_without_measurement_stops_charging(
     fronius.measure(3000, 0, 15)
     await tick(hass, freezer, 3)
     assert ("mode", "Discharge Limit") in fronius.take()
+
+
+async def test_remove_deletes_the_stored_file(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    key = f"{DOMAIN}.{mock_config_entry.entry_id}"
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    assert key in hass_storage
+    await hass.config_entries.async_remove(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert key not in hass_storage

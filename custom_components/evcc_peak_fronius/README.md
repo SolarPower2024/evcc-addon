@@ -82,6 +82,7 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
 - Beim Deaktivieren, Entfernen oder Stoppen von Home Assistant geht der Modus
   auf `Auto` zurück, wenn die Integration ihn hält. Das gilt auch nach einem
   Neustart.
+  Beim Entfernen wird auch die gespeicherte Datei der Integration gelöscht.
 
 ## Entitäten (evcc schreibt sie)
 

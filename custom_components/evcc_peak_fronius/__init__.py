@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 
-from .const import PLATFORMS
+from .const import DOMAIN, PLATFORMS, STORAGE_VERSION
 from .controller import PeakController
 
 type PeakConfigEntry = ConfigEntry[PeakController]
@@ -36,6 +37,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: PeakConfigEntry) -> boo
     """Stop controlling and hand the battery back to Fronius."""
     await entry.runtime_data.async_stop()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: PeakConfigEntry) -> None:
+    """Delete the stored file with the entry."""
+    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: PeakConfigEntry) -> None:
