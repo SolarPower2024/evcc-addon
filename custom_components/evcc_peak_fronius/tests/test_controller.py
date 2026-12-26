@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -662,3 +663,58 @@ async def test_own_window(
     # still measured with the switch off, for comparison
     assert attrs["window_cap_w"] is not None
     assert sensor("allowed") == attrs["window_cap_w"]
+
+
+@pytest.mark.parametrize("failure", ["raises", "hangs"])
+async def test_release_tries_auto_when_freeing_fails(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+    failure: str,
+) -> None:
+    """The discharge limit cannot be written: Auto is still written."""
+
+    async def broken(call: Any) -> None:
+        if failure == "hangs":
+            await asyncio.Event().wait()
+        raise ValueError("broken")
+
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    fronius.measure(3000, 500, 15)
+    await tick(hass, freezer)
+    fronius.take()
+    hass.services.async_register("input_number", "set_value", broken)
+    controller = mock_config_entry.runtime_data
+    # unload: nothing evaluates any more, only the hand back writes
+    release = hass.async_create_task(
+        hass.config_entries.async_unload(mock_config_entry.entry_id)
+    )
+    for _ in range(5):
+        await asyncio.sleep(0)
+    if failure == "hangs":
+        assert not release.done()
+        freezer.tick(timedelta(seconds=9))  # the frozen clock also drives the timeout
+    await release
+    assert fronius.take() == [("mode", "Auto")]
+    assert controller.owned is False
+
+
+async def test_release_stays_owned_when_auto_fails(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+
+    async def broken(call: Any) -> None:
+        raise ValueError("broken")
+
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    fronius.take()
+    hass.services.async_register("input_select", "select_option", broken)
+    controller = mock_config_entry.runtime_data
+    await controller.async_release()
+    assert controller.owned is True

@@ -220,10 +220,15 @@ class PeakController:
         if not _usable(mode_state):
             _LOGGER.warning("Mode not handed back: %s not available", self.mode_entity)
             return
+        # free the limit first: should Auto not land, the battery is free. Each
+        # step on its own: Auto is tried also when freeing fails or hangs
         try:
             async with asyncio.timeout(RELEASE_TIMEOUT_S):
-                # free the limit first: should Auto not land, the battery is free
                 await self._free_limits(_mode_name(mode_state))
+        except Exception:
+            _LOGGER.warning("Limit not freed before the hand back", exc_info=True)
+        try:
+            async with asyncio.timeout(RELEASE_TIMEOUT_S):
                 await self._call_mode(MODE_AUTO)
         except Exception:
             _LOGGER.warning("Mode not handed back to Auto", exc_info=True)

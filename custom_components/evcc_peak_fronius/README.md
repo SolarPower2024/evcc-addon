@@ -62,6 +62,8 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
   (wenn ausgewählt).
 - Bei jeder Freigabe steht zuerst die Entladegrenze auf Maximum (Netzladen auf 0),
   dann der Modus auf `Auto`: bleibt der Modus hängen, ist die Batterie trotzdem frei.
+  Beim Stoppen wird `Auto` auch dann versucht, wenn das Freigeben der Grenze
+  scheitert.
   Ein von Hand auf 0 gesetztes Limit gibt sofort frei.
 - Beim Deaktivieren, Entfernen oder Stoppen von Home Assistant geht der Modus
   auf `Auto` zurück, wenn die Integration ihn hält. Das gilt auch nach einem
