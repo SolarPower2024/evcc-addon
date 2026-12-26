@@ -36,7 +36,8 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
   (Netz- und Batterieleistung treffen nacheinander ein).
 - **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar; `nan`/`inf`
   zählen als nicht verfügbar):
-  Entladegrenze auf Maximum. **Ausnahme Anforderung Entladesperre** (Halten):
+  Entladegrenze auf Maximum. **Ausnahme Halten** (Anforderung Entladesperre
+  oder SoC-Schwelle 100 %, so hält der Optimizer von evcc):
   dann wird nichts geändert, die Batterie bleibt wie zuletzt gesetzt, bis wieder
   gemessen wird (nur Netzladen wird beendet, `Block Discharging`). Fehlt dabei
   das Lebenszeichen von evcc, wird trotzdem freigegeben.

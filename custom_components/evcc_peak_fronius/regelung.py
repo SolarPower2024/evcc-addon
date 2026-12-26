@@ -88,6 +88,10 @@ def floor_step(value: float) -> float:
     return math.floor(value / POWER_STEP_W) * POWER_STEP_W
 
 
+#: evcc's optimizer holds the battery with this soc threshold, request normal
+THRESHOLD_HOLD_PCT = 100.0
+
+
 @dataclass(frozen=True, kw_only=True)
 class Inputs:
     """One snapshot of everything the rules look at.
@@ -188,7 +192,7 @@ def _shave(inputs: Inputs, status: str, below: bool, owned: bool) -> Target:
         or inputs.grid_updated is None
         or (inputs.now - inputs.grid_updated > timedelta(seconds=METER_STALE_S))
     ):
-        if status == STATUS_HOLD:
+        if status == STATUS_HOLD or inputs.threshold >= THRESHOLD_HOLD_PCT:
             # a held battery stays held: nothing is changed until measured again
             return Target(
                 mode=None, status=STATUS_METER_OUTAGE, owned=owned, below=below, keep=True

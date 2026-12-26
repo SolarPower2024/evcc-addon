@@ -921,6 +921,27 @@ async def test_meter_outage_during_hold_stays_held(
     assert fronius.take() == [("mode", "Auto")]
 
 
+async def test_meter_outage_during_threshold_100_stays_held(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The hold of evcc's optimizer: threshold 100 %, request normal."""
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=100, on=True, limit=2000, request="normal")
+    fronius.measure(1500, 0, 80)
+    await tick(hass, freezer)
+    fronius.take()
+    hass.states.async_set("sensor.meter_power", STATE_UNAVAILABLE)
+    await tick(hass, freezer, 40)
+    assert fronius.take() == []
+    assert float(hass.states.get(DISCHARGE).state) == 0
+    # the threshold is back: free as before
+    await evcc(hass, threshold=20)
+    assert fronius.take() == [(DISCHARGE, 10000)]
+
+
 async def test_hold_after_grid_charge_without_measurement_stops_charging(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,

@@ -267,6 +267,18 @@ def test_meter_outage_during_hold_keeps_everything(kw: dict[str, object]) -> Non
     assert not decide(inputs(request=REQUEST_HOLD, **kw), owned=False, below=False).owned
 
 
+def test_meter_outage_during_threshold_100_keeps_everything() -> None:
+    # evcc's optimizer holds through the threshold, with a normal request
+    t = decide(inputs(threshold=100.0, soc=80.0, grid=None), owned=True, below=True)
+    assert (t.mode, t.discharge, t.status, t.owned, t.keep) == (
+        None,
+        None,
+        STATUS_METER_OUTAGE,
+        True,
+        True,
+    )
+
+
 def test_meter_outage_during_hold_without_evcc_still_releases() -> None:
     t = decide(
         inputs(request=REQUEST_HOLD, grid=None, limit_written_at=None), owned=True, below=False
