@@ -29,7 +29,8 @@ setzt nur Speichermodus, Entladegrenze und Netzladeleistung.
   je 2 s. Nach einem eigenen Moduswechsel wird die Grenze einmal neu geschrieben.
   Ein fehlgeschlagener Schreibvorgang wird nach 4, 8, 16 … s (höchstens 5 min)
   wiederholt.
-- **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar):
+- **Messausfall** (Netzleistung über 30 s alt oder nicht verfügbar; `nan`/`inf`
+  zählen als nicht verfügbar):
   Entladegrenze auf Maximum.
 - **15-min-Fenster selbst rechnen** (Schalter, Standard aus): die Integration
   summiert den Bezug je Viertelstunde (:00/:15/:30/:45, Einspeisung zählt 0) und

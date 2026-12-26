@@ -718,3 +718,24 @@ async def test_release_stays_owned_when_auto_fails(
     controller = mock_config_entry.runtime_data
     await controller.async_release()
     assert controller.owned is True
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf"])
+@pytest.mark.parametrize("sensor", ["sensor.meter_power", "sensor.battery_power"])
+async def test_non_finite_measurement_is_an_outage(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fronius: FakeFronius,
+    freezer: FrozenDateTimeFactory,
+    sensor: str,
+    value: str,
+) -> None:
+    await setup(hass, mock_config_entry, freezer)
+    await evcc(hass, threshold=20, on=True, limit=2000)
+    fronius.measure(3000, 500, 15)
+    await tick(hass, freezer)
+    fronius.take()
+    hass.states.async_set(sensor, value)
+    await tick(hass, freezer, 11)
+    assert fronius.take() == [(DISCHARGE, 10000)]
+    assert status(hass) == "meter_outage"
