@@ -1,2 +1,4 @@
 pytest-homeassistant-custom-component>=0.13.190
 pytest-cov>=5.0
+# habluetooth 10 lacks what Home Assistant 2026.10 patches in its test fixtures
+habluetooth<10; python_version >= "3.14"
