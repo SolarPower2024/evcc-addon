@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.322.0-lm1
+
+Nothing to set up after the update, unless something reads the solar forecast
+directly from evcc (first point).
+
+- **Solar forecast in the API and MQTT:** `forecast.solar` is now the plain list
+  of values. The energy per day moved to `forecast.solarDetails.days` (today is
+  the first entry). Adapt Home Assistant sensors or scripts that read it. The
+  export forecast sensor of this addon does not change.
+- **Solar forecast adjustment:** the switch on the forecast page no longer needs
+  the experimental features. When it is on, the values in the API and MQTT are
+  adjusted too.
+- **Grid meter failure:** running loads stay within the limits of their circuit,
+  new ones do not start until the meter is back.
+- **Battery grid charging:** the start also counts the load the battery covers at
+  that moment, so the main circuit is not overloaded when it switches over.
+- **evcc 0.322.0:** soc limits are read from more batteries (SunSpec, SMA,
+  FoxESS), 7-day price forecast from spotforecast.eu, and a warning for devices
+  with an outdated template. evcc no longer writes the soc limits of FoxESS
+  batteries, and Deye three-phase hybrids charge from the grid through their
+  time-of-use programs: check these two after the update.
+
 ## 0.321.1-lm3
 
 Nothing to set up after the update.

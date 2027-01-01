@@ -59,7 +59,8 @@ device's power. Without the field evcc uses the last measured power, or 3680 W
 evcc itself checks grid charging of the home battery against the **main
 circuit**: it starts when the expected charge power fits and pauses while the
 circuit is over its limit; the card then shows "Pausiert: zu wenig
-Leistung frei". This needs a meter on the main circuit, without one the battery is not
+Leistung frei". The load the battery covers at that moment
+counts for the start. This needs a meter on the main circuit, without one the battery is not
 checked. Limits of sub-circuits do not apply to it. The battery has no priority
 and no circuit of its own to choose.
 
