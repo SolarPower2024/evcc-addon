@@ -453,7 +453,8 @@ reserve. Grid charging is planned slot by slot as evcc charges, only with the ro
 the limit, and pauses while the demand exceeds it (switched grid charging
 without a charge power entity draws its full power, also in the forecast). A
 start or stop of grid charging plans again right away. It can run locally: install the
-addon **evcc optimizer** and set **OPTIMIZER_URI** to its address, e.g.
+addon **evcc optimizer** (own addon repository
+`https://github.com/SolarPower2024/evcc-optimizer`) and set **OPTIMIZER_URI** to its address, e.g.
 `http://localhost:7050` on the same host.
 
 **Planning price.** With a real grid price close to the feed-in price (e.g.

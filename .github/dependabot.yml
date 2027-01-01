@@ -1,7 +1,6 @@
 version: 2
 updates:
-  # only the actions of the test workflow; the optimizer image stays pinned to
-  # the evcc version and is bumped with a release, see evcc-optimizer/DOCS.md
+  # only the actions of the test workflow
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

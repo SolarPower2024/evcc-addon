@@ -13,8 +13,8 @@ https://github.com/SolarPower2024/evcc-addon
 ```
 
 Then install **evcc custom** from the store, and optionally **evcc optimizer** to
-run the optimizer locally instead of the cloud service (see
-[evcc-optimizer/DOCS.md](evcc-optimizer/DOCS.md)).
+run the optimizer locally instead of the cloud service. It has its own addon
+repository: [SolarPower2024/evcc-optimizer](https://github.com/SolarPower2024/evcc-optimizer).
 
 **evcc Peak Fronius** is a Home Assistant integration, not an add-on: peak shaving
 for a Fronius GEN24 battery (e.g. BYD) through fronius_modbus, with evcc custom
